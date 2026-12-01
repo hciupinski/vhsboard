@@ -101,9 +101,8 @@ their semantic colors. Hover never becomes a requirement for touch use.
 - Trip and camp detail pages use a persistent mobile booking bar with safe-area
   spacing. Camp bookings link to the terms section when terms exist; otherwise
   they use the external booking URL. The floating booking action is desktop-only.
-- In trip and camp category and detail sections, justify prose descriptions on
-  mobile and allow automatic hyphenation. At the desktop breakpoint, align descriptions to the
-  start of the line.
+- Align long-form public copy and FAQ answers to the start on mobile. FAQ answers
+  may be justified from the desktop breakpoint; offer descriptions remain start-aligned.
 
 ### Admin CMS
 

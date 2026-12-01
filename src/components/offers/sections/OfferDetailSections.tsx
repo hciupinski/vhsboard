@@ -19,8 +19,7 @@ import {
 } from "@/lib/offers/content-v2";
 import { formatTripDates } from "@/lib/offers/formatters";
 
-const descriptionClassName =
-  "whitespace-pre-line break-words hyphens-auto text-justify text-muted-foreground lg:hyphens-manual lg:text-start";
+const descriptionClassName = "whitespace-pre-line break-words text-start text-muted-foreground";
 
 function Price({ value }: { value: ExtraPrice }) {
   return (

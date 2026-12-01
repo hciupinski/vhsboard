@@ -25,7 +25,7 @@ const cityAndMoreSurf = getLocalImage("about-us/city-and-more-4.jpg");
 const cityAndMoreSkate = getLocalImage("about-us/city-and-more-2.JPG");
 const cityAndMoreSnow = getLocalImage("about-us/city-and-more-3.jpg");
 const snowboardGroup = getLocalImage("about-us/about-snowboard-group.jpg");
-const mobileProse = "max-lg:text-justify max-lg:hyphens-auto";
+const mobileProse = "text-start";
 
 export const Route = createFileRoute("/o-nas")({
   head: () =>
