@@ -117,7 +117,7 @@ export const campFaqItems: readonly FaqItem[] = [
   {
     question: "Jak wygląda typowy dzień na obozie lub półkoloniach?",
     answer:
-      "Dużo się dzieje! Głównym punktem programu są zajęcia sportowe, ale przeplatamy je odpoczynkiem, wspólnymi aktywnościami, zabawami i dodatkowymi atrakcjami. Na półkoloniach wakeboardowych spędzamy 100% czasu na świeżym powietrzu. Niezależnie od sezonu program planujemy tak, żeby był czas na progres, integrację chill i po prostu dobrą zabawę.",
+      "Sporo się dzieje! Każdego dnia jest czas na sport, odpoczynek i wspólną zabawę. Zajęcia z instruktorami przeplatamy przerwami na posiłki, regenerację i inne aktywności. Dbamy o to, żeby dzieci mogły uczyć się we własnym tempie, poznawać się i cieszyć czasem spędzonym razem. Na półkoloniach wakeboardowych 100% dnia spędzamy na świeżym powietrzu, a na obozach po zajęciach sportowych przychodzi pora na popołudniowe atrakcje, integrację i relaks. Szczegółowy program zależy od wybranego turnusu, wieku uczestników i warunków pogodowych.",
   },
   {
     question: "Czy posiłki, transport i sprzęt są w cenie?",

@@ -114,13 +114,27 @@ describe("camps list route", () => {
     for (const text of [
       "Twoje dziecko nie usiedzi",
       "Wakeboard, skimboard, deskorolka",
-      "Uczestnicy — od początkujących",
+      "Obozy snowboardowe dla dzieci i młodzieży",
       "Zebraliśmy odpowiedzi na najczęstsze",
     ]) {
       expect(
         screen.getByText((content, element) => element?.tagName === "P" && content.includes(text)),
       ).toHaveClass("text-start");
     }
+  });
+  it("shows the supplied summer and winter descriptions", async () => {
+    mockedListPublishedOffers.mockResolvedValue([]);
+    await renderCampsPage();
+    expect(
+      screen.getByText(
+        "Wakeboard, skimboard, deskorolka, SUP i masa aktywności, które dzieciaki kochają najbardziej! Nasze obozy i półkolonie sportowe to małe grupy, dużo ruchu na świeżym powietrzu i czas zarówno na naukę, jak i dobrą zabawę. Zapraszamy dzieci i młodzież z Łodzi oraz całego województwa łódzkiego.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Obozy snowboardowe dla dzieci i młodzieży, na których liczą się jazda, progres i dobra ekipa. Pod okiem doświadczonych instruktorów doskonalimy technikę i rozwijamy umiejętności freestyle na snowparkach. Zapraszamy dzieci i młodzież na zimowiska z Łodzi.",
+      ),
+    ).toBeVisible();
   });
   it("shows parent-focused FAQ after the upcoming camp list", async () => {
     mockedListPublishedOffers.mockResolvedValue([publishedCamp]);
