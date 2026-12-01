@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   deleteContactDocument,
   listAdminContactDocuments,
+  reorderContactDocuments,
   uploadContactDocument,
   updateContactDocument,
 } from "@/lib/documents/repository";
@@ -88,6 +89,30 @@ export function ContactDocumentManager() {
       await refresh();
     } catch {
       setError("Nie udało się usunąć dokumentu. Spróbuj ponownie.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const moveDocument = async (group: ContactDocument[], index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= group.length || !group[index]) return;
+    const order = group.map(({ id }) => id);
+    [order[index], order[target]] = [order[target]!, order[index]!];
+    setError(null);
+    setIsSaving(true);
+    try {
+      await reorderContactDocuments(group[index].category ?? null, group, order);
+      await refresh();
+    } catch {
+      setError(
+        "Nie udało się zmienić kolejności. Lista mogła zostać zmieniona; sprawdź ją i spróbuj ponownie.",
+      );
+      try {
+        await refresh();
+      } catch {
+        setError("Nie udało się zmienić kolejności ani odświeżyć listy. Odśwież stronę.");
+      }
     } finally {
       setIsSaving(false);
     }
@@ -192,46 +217,77 @@ export function ContactDocumentManager() {
             Ładowanie dokumentów…
           </p>
         ) : (
-          <ul className="mt-4 space-y-3">
-            {documents.map((document) => (
-              <li
-                key={document.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-border p-4"
-              >
-                <a
-                  href={document.signedUrl ?? undefined}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline underline-offset-4"
-                >
-                  {document.title}
-                </a>
-                <span>
-                  {documentCategories[document.category as DocumentCategory] ??
-                    "Pozostałe dokumenty"}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  aria-label={`Edytuj ${document.title}`}
-                  disabled={isSaving}
-                  onClick={() => setEditing(document)}
-                >
-                  Edytuj
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isSaving}
-                  onClick={() => void removeDocument(document)}
-                >
-                  Usuń
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-4 space-y-6">
+            {([...Object.entries(documentCategories), ["", "Pozostałe dokumenty"]] as const).map(
+              ([categoryKey, label]) => {
+                const group = documents.filter(
+                  (document) => (document.category ?? "") === categoryKey,
+                );
+                if (!group.length) return null;
+                return (
+                  <section key={categoryKey}>
+                    <h3 className="text-xl">{label}</h3>
+                    <ul className="mt-3 space-y-3">
+                      {group.map((document, index) => (
+                        <li
+                          key={document.id}
+                          className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4"
+                        >
+                          <a
+                            href={document.signedUrl ?? undefined}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mr-auto underline underline-offset-4"
+                          >
+                            {document.title}
+                          </a>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Przesuń ${document.title} w górę`}
+                            disabled={isSaving || index === 0}
+                            onClick={() => void moveDocument(group, index, -1)}
+                          >
+                            ↑
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Przesuń ${document.title} w dół`}
+                            disabled={isSaving || index === group.length - 1}
+                            onClick={() => void moveDocument(group, index, 1)}
+                          >
+                            ↓
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Edytuj ${document.title}`}
+                            disabled={isSaving}
+                            onClick={() => setEditing(document)}
+                          >
+                            Edytuj
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isSaving}
+                            onClick={() => void removeDocument(document)}
+                          >
+                            Usuń
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              },
+            )}
+          </div>
         )}
       </section>
     </div>
