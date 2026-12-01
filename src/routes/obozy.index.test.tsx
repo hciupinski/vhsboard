@@ -108,7 +108,7 @@ afterEach(() => {
 });
 
 describe("camps list route", () => {
-  it("justifies category prose on mobile", async () => {
+  it("aligns category prose to the start on mobile", async () => {
     mockedListPublishedOffers.mockResolvedValue([]);
     await renderCampsPage();
     for (const text of [
@@ -119,7 +119,7 @@ describe("camps list route", () => {
     ]) {
       expect(
         screen.getByText((content, element) => element?.tagName === "P" && content.includes(text)),
-      ).toHaveClass("max-lg:text-justify", "max-lg:hyphens-auto");
+      ).toHaveClass("text-start");
     }
   });
   it("shows parent-focused FAQ after the upcoming camp list", async () => {

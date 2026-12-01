@@ -38,9 +38,7 @@ describe("RentalSection", () => {
     expect(Array.from(prose).slice(1)).toHaveLength(4);
     Array.from(prose)
       .slice(1)
-      .forEach((paragraph) =>
-        expect(paragraph).toHaveClass("text-lg", "max-lg:text-justify", "max-lg:hyphens-auto"),
-      );
+      .forEach((paragraph) => expect(paragraph).toHaveClass("text-lg", "text-start"));
   });
   it("retains image-first document order on the standalone page", () => {
     getRentalDocument.mockResolvedValue(null);

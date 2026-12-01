@@ -21,7 +21,7 @@ export function PublicFooter() {
           >
             <Brand />
           </Link>
-          <p className="mt-3 max-w-md">Robione między falami a opadami śniegu.</p>
+          <p className="mt-3 max-w-md">Robione między falami, a opadami śniegu.</p>
           <button
             className="mt-3 rounded-sm font-medium text-foreground underline-offset-4 hover:text-interaction hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             onClick={openPreferences}
@@ -44,7 +44,7 @@ export function PublicFooter() {
           >
             Wypożyczalnia snowboardów
           </a>
-          <p className="pt-1 text-xs text-foreground">
+          <p className="mt-4 text-foreground">
             Jesteśmy legalnym biurem podróży posiadającym wpis do rejestru organizatorów turystyki o
             nr. 26387.
           </p>
