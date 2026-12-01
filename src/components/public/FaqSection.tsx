@@ -49,7 +49,7 @@ export function FaqSection({
               <AccordionTrigger className="py-5 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:text-xl">
                 {question}
               </AccordionTrigger>
-              <AccordionContent className="max-w-3xl space-y-4 text-base leading-relaxed text-muted-foreground text-justify lg:text-lg">
+              <AccordionContent className="max-w-3xl space-y-4 text-base leading-relaxed text-muted-foreground text-start lg:text-justify lg:text-lg">
                 {answer
                   .split(/\n\s*\n/)
                   .map((paragraph) => paragraph.trim())

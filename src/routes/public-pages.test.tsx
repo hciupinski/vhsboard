@@ -527,10 +527,7 @@ describe("static public pages", () => {
       /Od zawsze jesteśmy lokalnym biurem podróży/i,
       /Certyfikowany instruktor snowboardu i surfingu/i,
     ]) {
-      expect(screen.getByText(copy).parentElement).toHaveClass(
-        "max-lg:text-justify",
-        "max-lg:hyphens-auto",
-      );
+      expect(screen.getByText(copy).parentElement).toHaveClass("text-start");
     }
     for (const copy of [/Poznaj atmosferę wyjazdów VHS/i, /Poznaj nas bliżej - sprawdź/i]) {
       expect(screen.getByText(copy)).toHaveClass("max-lg:text-justify", "max-lg:hyphens-auto");

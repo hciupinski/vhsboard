@@ -48,7 +48,7 @@ export function RentalSection({ standalone = false }: { standalone?: boolean }) 
             </h2>
           )}
           <p
-            className={`mt-6 text-lg leading-relaxed text-muted-foreground ${standalone ? "" : "max-lg:text-justify max-lg:hyphens-auto"}`}
+            className={`mt-6 text-lg leading-relaxed text-muted-foreground ${standalone ? "" : "text-start"}`}
           >
             Dobrze dobrany sprzęt to podstawa dobrej jazdy! W naszej wypożyczalni znajdziesz
             wyłącznie{" "}
@@ -59,20 +59,18 @@ export function RentalSection({ standalone = false }: { standalone?: boolean }) 
             – damskie, męskie i juniorskie.
           </p>
           <p
-            className={`mt-4 leading-relaxed text-muted-foreground ${standalone ? "" : "text-lg max-lg:text-justify max-lg:hyphens-auto"}`}
+            className={`mt-4 leading-relaxed text-muted-foreground ${standalone ? "" : "text-lg text-start"}`}
           >
             Każdy snowboard jest systematycznie serwisowany - ostrzony oraz smarowany!
           </p>
           <p
-            className={`mt-4 leading-relaxed text-muted-foreground ${standalone ? "" : "text-lg max-lg:text-justify max-lg:hyphens-auto"}`}
+            className={`mt-4 leading-relaxed text-muted-foreground ${standalone ? "" : "text-lg text-start"}`}
           >
             Oferujemy sprzęt na różne poziomy zaawansowania i style jazdy – od pierwszych skrętów po
             freestyle i freeride. Sprawdź dostępne modele, długości desek i ceny wynajmu. Pomożemy
             wybrać deskę dopasowaną do Ciebie.
           </p>
-          <p
-            className={`mt-6 ${standalone ? "" : "text-lg max-lg:text-justify max-lg:hyphens-auto"}`}
-          >
+          <p className={`mt-6 ${standalone ? "" : "text-lg text-start"}`}>
             <a
               className="font-semibold text-primary underline underline-offset-4 hover:text-interaction"
               href="/kontakt"

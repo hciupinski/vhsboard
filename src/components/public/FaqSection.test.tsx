@@ -56,6 +56,10 @@ describe("FaqSection", () => {
     await user.click(screen.getByRole("button", { name: "Czy pytanie jest widoczne?" }));
 
     expect(screen.getByText("Tak, wraz z odpowiedzią.")).toBeVisible();
+    expect(screen.getByText("Tak, wraz z odpowiedzią.").parentElement).toHaveClass(
+      "text-start",
+      "lg:text-justify",
+    );
   });
 
   it("renders paragraphs separately when an answer contains a blank line", async () => {
