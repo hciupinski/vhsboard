@@ -30,6 +30,7 @@ describe("cookie consent preferences", () => {
 
     expect(document.cookie).toContain(`${COOKIE_CONSENT_NAME}=`);
     expect(getCookiePreferences()).toEqual({ analytics: false, marketing: true });
+    expect(window.localStorage.getItem("vhsboard_cookie_consent_updated")).not.toBeNull();
   });
 
   it("reports a failed save when the browser does not retain the cookie", () => {
