@@ -326,6 +326,12 @@ begin
   end if;
 
   begin
+    perform public.reorder_contact_documents(null, '[]'::jsonb, array[]::uuid[]);
+    raise exception 'anon must not reorder contact documents';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
     insert into public.contact_documents (title, storage_path, position)
     values ('Anonimowy dokument', admin_document_path, 1);
     raise exception 'anon must not create contact documents';
@@ -391,6 +397,12 @@ begin
   if (select count(*) from public.contact_documents) <> 1 then
     raise exception 'ordinary authenticated users must read contact documents';
   end if;
+
+  begin
+    perform public.reorder_contact_documents(null, '[]'::jsonb, array[]::uuid[]);
+    raise exception 'ordinary users must not reorder contact documents';
+  exception when insufficient_privilege then null;
+  end;
 
   begin
     insert into public.contact_documents (title, storage_path, position)
@@ -529,6 +541,42 @@ begin
 
   insert into public.contact_documents (title, storage_path, position)
   values ('Informacja dla uczestników', admin_document_path, 1);
+
+  -- Swap the existing slots and reject a stale snapshot without partial changes.
+  perform public.reorder_contact_documents(
+    null,
+    (select jsonb_agg(jsonb_build_object('id', id, 'position', position) order by position) from public.contact_documents),
+    (select array_agg(id order by position desc) from public.contact_documents)
+  );
+  if (select position from public.contact_documents where id = contact_document_id) <> 1 then
+    raise exception 'administrator must reorder document positions';
+  end if;
+  begin
+    perform public.reorder_contact_documents(null, '[]'::jsonb, array[]::uuid[]);
+    raise exception 'stale document snapshot must fail';
+  exception when serialization_failure then null;
+  end;
+  if (select position from public.contact_documents where id = contact_document_id) <> 1 then
+    raise exception 'failed reorder must not alter positions';
+  end if;
+  begin
+    perform public.reorder_contact_documents(
+      null,
+      (select jsonb_agg(jsonb_build_object('id', id, 'position', position) order by position) from public.contact_documents),
+      array[contact_document_id, contact_document_id]
+    );
+    raise exception 'duplicate document ids must fail';
+  exception when serialization_failure then null;
+  end;
+  begin
+    perform public.reorder_contact_documents(
+      'trips',
+      (select jsonb_agg(jsonb_build_object('id', id, 'position', position) order by position) from public.contact_documents),
+      (select array_agg(id order by position) from public.contact_documents)
+    );
+    raise exception 'documents cannot be reordered across categories';
+  exception when serialization_failure then null;
+  end;
 
   insert into storage.objects (bucket_id, name)
   values ('contact-documents', admin_document_path);
