@@ -8,6 +8,7 @@ const mockedRepository = vi.hoisted(() => ({
   retryContactDocumentObjectCleanup: vi.fn(),
   uploadContactDocument: vi.fn(),
   updateContactDocument: vi.fn(),
+  reorderContactDocuments: vi.fn(),
 }));
 vi.mock("@/lib/documents/repository", () => mockedRepository);
 import { ContactDocumentManager } from "./ContactDocumentManager";
@@ -32,6 +33,55 @@ afterEach(() => {
 });
 
 describe("ContactDocumentManager", () => {
+  it("groups documents and moves them only within their group", async () => {
+    const user = userEvent.setup();
+    const first = { ...document, category: "trips", title: "Pierwszy" };
+    const second = {
+      ...document,
+      id: "223e4567-e89b-12d3-a456-426614174000",
+      category: "trips",
+      title: "Drugi",
+      position: 2,
+    };
+    const other = {
+      ...document,
+      id: "323e4567-e89b-12d3-a456-426614174000",
+      category: "camps",
+      title: "Obóz",
+      position: 1,
+    };
+    mockedRepository.listAdminContactDocuments.mockResolvedValue([first, other, second]);
+    mockedRepository.reorderContactDocuments.mockResolvedValue(undefined);
+    render(<ContactDocumentManager />);
+    expect(await screen.findByRole("heading", { name: "Wyjazdy" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Przesuń Pierwszy w górę" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Przesuń Drugi w dół" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Przesuń Drugi w górę" }));
+    await waitFor(() =>
+      expect(mockedRepository.reorderContactDocuments).toHaveBeenCalledWith(
+        "trips",
+        [first, second],
+        [second.id, first.id],
+      ),
+    );
+  });
+
+  it("reports a failed reorder and reloads the current list", async () => {
+    const user = userEvent.setup();
+    const second = {
+      ...document,
+      id: "223e4567-e89b-12d3-a456-426614174000",
+      title: "Drugi",
+      position: 1,
+    };
+    mockedRepository.listAdminContactDocuments.mockResolvedValue([document, second]);
+    mockedRepository.reorderContactDocuments.mockRejectedValue(new Error("conflict"));
+    render(<ContactDocumentManager />);
+    await user.click(await screen.findByRole("button", { name: "Przesuń Drugi w górę" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nie udało się zmienić kolejności");
+    expect(mockedRepository.listAdminContactDocuments).toHaveBeenCalledTimes(2);
+  });
+
   it("does not upload without a title and selected PDF", async () => {
     const user = userEvent.setup();
     render(<ContactDocumentManager />);

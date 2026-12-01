@@ -170,3 +170,19 @@ export const updateContactDocument = async (
   if (error)
     throw new DocumentRepositoryError("Nie udało się zapisać dokumentu.", { cause: error });
 };
+
+export const reorderContactDocuments = async (
+  category: DocumentCategory | null,
+  snapshot: ContactDocument[],
+  order: string[],
+): Promise<void> => {
+  const { error } = await supabase.rpc("reorder_contact_documents", {
+    p_category: category,
+    p_snapshot: snapshot.map(({ id, position }) => ({ id, position })),
+    p_order: order,
+  });
+  if (error)
+    throw new DocumentRepositoryError("Nie udało się zmienić kolejności dokumentów.", {
+      cause: error,
+    });
+};

@@ -69,7 +69,7 @@ Only the seven marketing pages enter the sitemap. See the [SEO runbook](seo-runb
   Training section independently of its cards. Like other offer photos, they
   are stored in the private bucket and require a published offer for public
   access.
-- `contact_documents` stores public PDF metadata, including an optional category (trips, camps, or organizer). Uncategorized legacy PDFs remain visible under “Pozostałe dokumenty” until an administrator assigns them in the document manager. The manager can edit a document’s title and category without replacing its PDF.
+- `contact_documents` stores public PDF metadata, including an optional category (trips, camps, or organizer). Uncategorized legacy PDFs remain visible under “Pozostałe dokumenty” until an administrator assigns them in the document manager. The manager can edit a document’s title and category without replacing its PDF and reorder documents within each category. Reordering preserves existing position slots, uses an administrator-only transaction and rejects stale category snapshots.
 - `portal_rental_document` is a separate singleton holding the optional rental
   PDF path. CMS → Portal replaces it through `replace_portal_rental_document`;
   its file shares the private `contact-documents` bucket and one-hour signed

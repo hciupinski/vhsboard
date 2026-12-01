@@ -33,6 +33,25 @@ describe("ContactDocuments", () => {
     expect(link).toHaveAttribute("rel", "noreferrer");
   });
 
+  it("preserves the stored order within each public group", async () => {
+    mockedList.mockResolvedValue([
+      { id: "2", title: "Drugi", category: "trips", signedUrl: "https://example.test/2.pdf" },
+      { id: "3", title: "Obóz", category: "camps", signedUrl: "https://example.test/3.pdf" },
+      { id: "1", title: "Pierwszy", category: "trips", signedUrl: "https://example.test/1.pdf" },
+    ]);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ContactDocuments />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("link", { name: "Pierwszy" });
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Drugi",
+      "Pierwszy",
+      "Obóz",
+    ]);
+  });
+
   it("does not render a section for an empty library", async () => {
     mockedList.mockResolvedValue([]);
     render(
