@@ -26,7 +26,7 @@ describe("complete shared offer details", () => {
     },
   );
   it.each(["trip", "day_camp"] as const)(
-    "justifies %s descriptions only below the desktop breakpoint",
+    "aligns %s descriptions to the start on mobile",
     (kind) => {
       const offer = sectionOffer(kind);
       offer.content.priceNote = "Dopłaty rozliczamy na miejscu.";
@@ -34,16 +34,9 @@ describe("complete shared offer details", () => {
 
       const programme =
         "schedule" in offer.content ? offer.content.schedule : offer.content.dayProgram;
-      expect(screen.getByText(offer.content.paragraphs[0]!)).toHaveClass(
-        "text-justify",
-        "lg:text-start",
-        "hyphens-auto",
-      );
-      expect(screen.getByText(programme[0]!.text)).toHaveClass("text-justify", "lg:text-start");
-      expect(screen.getByText(offer.content.priceNote)).toHaveClass(
-        "text-justify",
-        "lg:text-start",
-      );
+      expect(screen.getByText(offer.content.paragraphs[0]!)).toHaveClass("text-start");
+      expect(screen.getByText(programme[0]!.text)).toHaveClass("text-start");
+      expect(screen.getByText(offer.content.priceNote)).toHaveClass("text-start");
       expect(screen.getByRole("heading", { name: "W cenie" })).not.toHaveClass("text-justify");
     },
   );
