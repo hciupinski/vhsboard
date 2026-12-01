@@ -320,11 +320,11 @@ describe("static public pages", () => {
     await renderRoute("/", HomeRoute);
 
     expect(await screen.findByRole("heading", { name: "ROZKŁAD JAZDY" })).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: homeTrip.title })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: new RegExp(homeTrip.title) })).toHaveAttribute(
       "href",
       "/wyjazdy/atlantic-surf-week",
     );
-    expect(screen.getByRole("link", { name: homeCamp.title })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: new RegExp(homeCamp.title) })).toHaveAttribute(
       "href",
       "/obozy/wakeboardowe-lato",
     );

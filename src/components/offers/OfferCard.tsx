@@ -18,6 +18,9 @@ export function OfferCard({
   alwaysShowAction?: boolean;
 }) {
   const { isFinished, isOngoing, showLastPlacesBadge } = getOfferCardStatus(offer);
+  const locationAndDate = [offer.location.trim(), formatTripDates(offer.startDate, offer.endDate)]
+    .filter(Boolean)
+    .join(" | ");
   const content = (
     <article
       className={`relative isolate flex min-h-[26rem] min-w-0 flex-col overflow-hidden rounded-3xl bg-foreground shadow-warm transition-transform duration-160 ease-out motion-reduce:transition-none${isFinished ? "" : " hover-lift"}`}
@@ -62,9 +65,7 @@ export function OfferCard({
           )}
         </div>
         <div className="mt-auto pt-8 text-background">
-          <p className="text-sm font-medium text-background/80">
-            {formatTripDates(offer.startDate, offer.endDate)}
-          </p>
+          <p className="break-words text-sm font-medium text-background/80">{locationAndDate}</p>
           <h3 className="mt-1 font-display text-3xl leading-none sm:text-4xl">{offer.title}</h3>
           <p className="mt-4 text-sm font-medium text-background/80">Już od</p>
           <p className="font-display text-3xl leading-none text-background">
@@ -89,7 +90,7 @@ export function OfferCard({
     <Link
       to={offer.offerKind === "day_camp" ? "/obozy/$slug" : "/wyjazdy/$slug"}
       params={{ slug: offer.slug }}
-      aria-label={`Sprawdź szczegóły ${offer.offerKind === "day_camp" ? "obozu" : "wyjazdu"}: ${offer.title}${isOngoing ? ". W trakcie" : showLastPlacesBadge ? ". Ostatnie miejsca" : ""}`}
+      aria-label={`Sprawdź szczegóły ${offer.offerKind === "day_camp" ? "obozu" : "wyjazdu"}: ${offer.title}${isOngoing ? ". W trakcie" : showLastPlacesBadge ? ". Ostatnie miejsca" : ""}. ${locationAndDate}`}
       className="group block rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       {content}
