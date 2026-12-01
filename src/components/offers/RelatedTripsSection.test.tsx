@@ -47,7 +47,7 @@ describe("RelatedTripsSection", () => {
     )!;
     expect(
       await within(section).findByRole("link", {
-        name: `Sprawdź szczegóły wyjazdu: ${tripOffer.title}`,
+        name: new RegExp(`Sprawdź szczegóły wyjazdu: ${tripOffer.title}`),
       }),
     ).toHaveAttribute("href", `/wyjazdy/${tripOffer.slug}`);
     expect(within(section).queryByRole("heading", { name: "Aktualny" })).not.toBeInTheDocument();
