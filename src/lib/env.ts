@@ -93,3 +93,8 @@ export const getSeoConfig = (): SeoConfig => getSeoConfigFrom(import.meta.env);
 
 export const isDevelopmentSite = (): boolean =>
   import.meta.env["VITE_SITE_URL"] === "https://develop.vhsboard.pages.dev";
+
+export const getGtmContainerIdFrom = (environment: PublicEnvironment): string | undefined => {
+  const value = environment["VITE_GTM_CONTAINER_ID"];
+  return value && /^GTM-[A-Z0-9]+$/.test(value) ? value : undefined;
+};

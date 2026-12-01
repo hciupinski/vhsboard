@@ -1,31 +1,177 @@
 # Runbook wdrożenia
 
+## Pomiar GTM, GA4 i Meta Pixel
+
+Kontener jest konfigurowany przez publiczną zmienną **`VITE_GTM_CONTAINER_ID`**.
+W GitHub → Settings → Environments → **production** → Environment variables
+ustaw `VITE_GTM_CONTAINER_ID=GTM-547GFMS9`. W **development** pozostaw ją pustą
+lub nieustawioną. Workflow przekazuje wartość do walidacji i buildu;
+nie konfiguruj jej wyłącznie w panelu Cloudflare, ponieważ build działa w GitHub
+Actions. Zmiana wartości wymaga nowego buildu/deployu. Pusta wartość wyłącza
+integrację; nieprawidłowy niepusty identyfikator zatrzymuje walidację deployu.
+Identyfikator jest widoczny w przeglądarce i nie jest sekretem.
+
+GA4 **G-HKM8QPPSNR** i Meta Pixel
+**2872379682827018** są zarządzane w GTM. Nie wklejaj dodatkowych skryptów
+Google ani Meta do aplikacji, Cloudflare ani CMS. Kontener **GTM-N9H7QGFM**
+nie jest częścią tej integracji.
+
+Pomiar działa tylko przy `VITE_SITE_URL=https://vhsboard.pl` i pod tym samym
+originem przeglądarki. Develop, lokalny serwer, adresy Pages, CMS i podglądy ofert
+nie uruchamiają kontenera. Po odmowie obu kategorii nie jest pobierany nawet GTM.
+Nie dodawaj bezwarunkowego iframe `noscript`, który omijałby baner.
+
+### Przygotowanie kontenera
+
+1. W Google Tag Manager otwórz kontener **GTM-547GFMS9** i utwórz obszar roboczy.
+   Najpierw wyeksportuj bieżącą wersję kontenera jako kopię do przywrócenia.
+   Sprawdź istniejące tagi przed dodawaniem nowych, aby nie zdublować pomiaru.
+2. W Administracja → Ustawienia kontenera włącz przegląd zgód
+   (Enable consent overview).
+3. W Zmienne → Nowa utwórz zmienne typu **Zmienna warstwy danych**, wersja 2.
+   Nazwa zmiennej w GTM może być identyczna z nazwą pola. Potrzebne pola:
+   `consent_analytics`, `consent_marketing`, `send_analytics`, `send_marketing`,
+   `page_location`, `page_title`, `page_referrer`.
+   Pierwsze cztery mają wartości logiczne, nie napisy `granted`/`denied`.
+4. W Reguły → Nowa utwórz cztery reguły **Zdarzenie niestandardowe**:
+
+   | Nazwa reguły             | Nazwa zdarzenia           | Warunki (wszystkie wymagane)                                             |
+   | ------------------------ | ------------------------- | ------------------------------------------------------------------------ |
+   | VHS — zgoda analityczna  | `vhsboard_consent_update` | `consent_analytics` równa się `true`                                     |
+   | VHS — zgoda marketingowa | `vhsboard_consent_update` | `consent_marketing` równa się `true`                                     |
+   | VHS — odsłona GA4        | `vhsboard_page_view`      | `consent_analytics` równa się `true` i `send_analytics` równa się `true` |
+   | VHS — odsłona Meta       | `vhsboard_page_view`      | `consent_marketing` równa się `true` i `send_marketing` równa się `true` |
+
+5. Nie twórz w GTM dodatkowego tagu HTML ustawiającego zgody. Aplikacja kolejkuje
+   `consent default` (cztery wartości `denied`) i `consent update` przed
+   uruchomieniem kontenera. Przy rozszerzaniu mechanizmu wewnątrz GTM używaj
+   natywnych Consent APIs w szablonie, nie tagu Custom HTML z `gtag()`.
+
+### Tagi GA4
+
+1. W istniejącym tagu **Tag Google** ustaw identyfikator `G-HKM8QPPSNR`.
+   W parametrach konfiguracji ustaw `send_page_view` na logiczne `false`.
+   Ustaw `page_location`, `page_title` i `page_referrer` na odpowiadające im
+   zmienne warstwy danych, aby korzystać z oczyszczonych adresów.
+2. Jako regułę wybierz **VHS — zgoda analityczna**. Usuń bezwarunkowe reguły
+   All Pages/Initialization oraz History Change z tego tagu.
+   W ustawieniach zaawansowanych wybierz uruchamianie **raz na stronę**.
+   W ustawieniach zgody wymagaj dodatkowej zgody `analytics_storage`.
+3. Utwórz lub dostosuj tag **Google Analytics: zdarzenie GA4**:
+   identyfikator pomiaru `G-HKM8QPPSNR`, nazwa zdarzenia `page_view`.
+   Dodaj parametry `page_location`, `page_title`, `page_referrer`, każdy ze
+   swojej zmiennej warstwy danych. Reguła: **VHS — odsłona GA4**.
+   Wymagaj dodatkowo `analytics_storage`; uruchamianie **raz na zdarzenie**.
+   Nie dodawaj drugiego automatycznego wysyłania `page_view`.
+4. W GA4 → Administracja → Strumienie danych otwórz strumień z identyfikatorem
+   `G-HKM8QPPSNR` i sprawdź adres `https://vhsboard.pl`.
+   Wyłącz **Pomiar zaawansowany** dla tego wdrożenia: aplikacja kontroluje odsłony,
+   a automatyczny pomiar historii/kliknięć mógłby tworzyć drugi kanał zdarzeń.
+   Kolejne zdarzenia dodawaj świadomie przez reguły respektujące zgodę.
+
+### Tagi Meta
+
+1. W istniejącym tagu bazowym Meta zachowaj inicjalizację Pixela
+   `2872379682827018`, ale usuń z niego automatyczne wywołanie
+   `fbq('track', 'PageView')` i ewentualny obrazek `noscript`.
+   Jeśli tag jest oparty na szablonie, wyłącz wysyłanie PageView podczas
+   inicjalizacji albo rozdziel inicjalizację i zdarzenie zgodnie z jego opcjami.
+2. Reguła tagu bazowego: **VHS — zgoda marketingowa**, uruchamianie
+   **raz na stronę**. Usuń reguły All Pages/History Change.
+   Jako dodatkową zgodę wymagaj `ad_storage`.
+3. Dla osobnego tagu PageView użyj istniejącego szablonu Meta w trybie
+   zdarzenia albo tagu **Niestandardowy HTML**:
+
+   ```html
+   <script>
+     if (typeof window.fbq === "function") {
+       window.fbq("track", "PageView");
+     }
+   </script>
+   ```
+
+   Reguła: **VHS — odsłona Meta**; dodatkowo `ad_storage`;
+   uruchamianie **raz na zdarzenie**. Skrypt bazowy inicjalizuje kolejkę `fbq`,
+   więc PageView może trafić do niej przed zakończeniem pobierania biblioteki.
+
+4. Wyłącz inne automatyczne PageView i reguły historii oraz sprawdź ustawienia
+   automatycznych zdarzeń Pixela z osobą zarządzającą Meta. Test ma wykazać
+   dokładnie jedną odsłonę na wejście i przejście między stronami.
+   Sam Google Consent Mode nie steruje Pixelem; wymagana jest osobna reguła
+   marketingowa również dla przyszłych tagów Meta.
+
+### Publikacja i sprawdzenie
+
+1. **Najpierw opublikuj w GTM reguły respektujące zgody**, zgodnie z powyższą
+   konfiguracją, lub wstrzymaj dotychczasowe bezwarunkowe tagi. Dopiero potem
+   wdrażaj frontend na produkcję. Sam zapis w obszarze roboczym/Podgląd nie
+   chroni pozostałych odwiedzających: pobierają oni opublikowaną wersję kontenera.
+   Nowe reguły są nieaktywne na starym frontendzie, który nie wysyła tych zdarzeń.
+   Publikacja GTM i wdrożenie frontendu to osobne operacje; merge do develop
+   nie włącza pomiaru na `vhsboard.pl`.
+2. Po wdrożeniu frontendu z main uruchom **Podgląd** GTM dla
+   `https://vhsboard.pl`. Przy odmowie GTM celowo się nie ładuje, więc połączenie
+   Tag Assistant może czekać na zgodę. Testuj bez blokera reklam.
+3. W nowym oknie prywatnym sprawdź poniższą macierz. Między niezależnymi próbami
+   wyczyść dane witryny albo używaj nowych sesji prywatnych. W narzędziach
+   przeglądarki obserwuj Network i Cookies; sprawdź też GA4 DebugView.
+
+   | Wybór                                      | Oczekiwane zachowanie                                                                             |
+   | ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+   | Brak decyzji / odrzucenie obu              | Brak pobrania GTM, GA4, Meta i ich żądań pomiarowych                                              |
+   | Tylko analityczne                          | GTM i GA4; brak biblioteki i zdarzeń Meta                                                         |
+   | Tylko marketingowe                         | GTM i Meta; brak uruchomienia Google tag/GA4                                                      |
+   | Obie kategorie                             | Oba narzędzia, po jednej odsłonie na stronę                                                       |
+   | Zmiana tylko przełączników bez zapisu      | Brak zmiany aktywnych zgód                                                                        |
+   | Dodanie drugiej zgody na tej samej stronie | Odsłona tylko dla nowo włączonego narzędzia                                                       |
+   | Cofnięcie aktywnej zgody                   | Przeładowanie, usunięcie znanych cookies cofniętej kategorii i dalszy pomiar tylko zaakceptowanej |
+   | Cofnięcie w innej karcie / powrót z historii przeglądarki | Odczyt aktualnego cookie i zakończenie wcześniej aktywnych tagów cofniętej kategorii |
+   | Powrót na stronę z zapisaną zgodą          | Automatyczne odtworzenie wyboru, bez ponownego pytania                                            |
+   | CMS, podgląd oferty, develop               | Brak uruchomienia kontenera                                                                       |
+
+4. Sprawdź bezpośrednie wejście w ofertę, przejścia między stronami i Wstecz.
+   Przewinięcie do kotwicy i zmiana samych parametrów URL nie dodają odsłony.
+   Po cofnięciu zgody nowy dokument jest nowym wejściem dla zachowanej kategorii.
+5. W Tag Assistant sprawdź kolejność: domyślne `denied` → zapisane zgody →
+   `vhsboard_consent_update` → `vhsboard_page_view`. Dla analityki wymagane jest
+   `analytics_storage=granted`; trzy zgody reklamowe odzwierciedlają marketing.
+6. Jeśli podgląd wymagał poprawek, opublikuj poprawioną wersję kontenera.
+   Sprawdź produkcję ponownie poza trybem podglądu. Nie przywracaj wersji
+   z bezwarunkowymi tagami. Osoba z dostępem do Meta powinna dodatkowo
+   potwierdzić odbiór PageView w Test Events. Zaktualizuj dokumenty prywatności
+   dostępne na stronie tak, aby opisywały faktycznie uruchomione usługi.
+
+Dokumentacja: [podstawowy Consent Mode](https://developers.google.com/tag-platform/security/guides/consent?consentmode=basic),
+[zgody w GTM](https://support.google.com/tagmanager/answer/10718549),
+[ręczne odsłony GA4](https://developers.google.com/analytics/devguides/collection/ga4/views).
+
 ## Środowiska
 
 Jeden projekt Cloudflare Pages Direct Upload `vhsboard` obsługuje produkcję
-z `main` (`https://vhsboard.pages.dev`, docelowo `https://vhsboard.pl`) i preview
+z `main` (`https://vhsboard.pl`) i preview
 z `develop` (`https://develop.vhsboard.pages.dev`). Budowanie i migracje prowadzi
 GitHub Actions, bez integracji Git Cloudflare i bez serwera aplikacyjnego.
-Ta konfiguracja nie przepina domeny ani istniejącego WordPressa.
+Adres `vhsboard.pages.dev` jest techniczną subdomeną projektu Pages.
 
 | Ustawienie                                | production                                 | development                                |
 | ----------------------------------------- | ------------------------------------------ | ------------------------------------------ |
 | Dozwolony ref                             | `refs/heads/main`                          | `refs/heads/develop`                       |
 | Supabase project ref                      | `jiqgcbqsbmzokcmtjtsw`                     | `hrtxiivubihmxsjuxzer`                     |
 | `VITE_SUPABASE_URL`                       | `https://jiqgcbqsbmzokcmtjtsw.supabase.co` | `https://hrtxiivubihmxsjuxzer.supabase.co` |
-| `VITE_SITE_URL` przed migracją domeny     | `https://vhsboard.pages.dev`               | `https://develop.vhsboard.pages.dev`       |
-| `VITE_SEO_INDEXING` przed migracją domeny | `false`                                    | `false`                                    |
+| `VITE_SITE_URL`                           | `https://vhsboard.pl`               | `https://develop.vhsboard.pages.dev`       |
+| `VITE_SEO_INDEXING`                       | `true`                                    | `false`                                    |
 
 ## Jednorazowe przygotowanie
 
 1. Potwierdź w API Pages: projekt `vhsboard`, subdomena `vhsboard.pages.dev`,
    `production_branch=main`. Direct Upload może wymagać API do zmiany tej gałęzi.
-   Nie ustawiaj develop jako production branch i nie dodawaj teraz domeny.
+   Nie ustawiaj develop jako production branch; sprawdź domenę i TLS produkcji.
 2. GitHub Environments: `production` dopuszcza tylko branch `main`,
    `development` tylko `develop`; bez reguł tagów. Zachowaj istniejące reguły ochrony.
 3. W każdym Environment ustaw publiczne variables: `CLOUDFLARE_PAGES_PROJECT=vhsboard`,
    `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SITE_URL`,
-   `VITE_SEO_INDEXING`. Nie ustawiaj ich na poziomie całego workflow: muszą być
+   `VITE_SEO_INDEXING` oraz opcjonalne `VITE_GTM_CONTAINER_ID`. Nie ustawiaj ich
+   na poziomie całego workflow: muszą być
    odczytane dopiero przez job związany z właściwym Environment.
 4. Dane firmy `VITE_CONTACT_*` i `VITE_BUSINESS_*` z `.env.example` mogą pozostać
    wspólne jako repository variables. W Environment można je nadpisać, np. na
@@ -77,30 +223,14 @@ concurrency chronią każde środowisko przed nakładającymi się migracjami;
 `cancel-in-progress=false` nie przerywa trwającej migracji. GitHub może zastąpić
 oczekujący run nowszym, więc nie każdy commit musi zostać osobno opublikowany.
 
-## Pierwszy start i codzienna praca
+## Codzienna praca
 
-Przed aktywacją poczekaj na zakończenie wszystkich istniejących deployów produkcji.
-Dla main zachowujemy dotychczasową grupę concurrency `production-deploy`, aby
-stary run nie nałożył się na bootstrap. Nie ponawiaj runów sprzed bootstrapu:
-GitHub używa w nich starego workflow z pierwotnego SHA, bez nowych zabezpieczeń.
-Zamiast tego uruchom aktualny workflow z bieżącego main.
-
-Przed mergem nowego pipeline przygotuj obydwa Environments i wymagane nazwy
-sekretów/variables. Pierwszy bootstrap trafia do main przy zachowaniu obecnej
-produkcji i jej Supabase. Po zielonym deployu utwórz develop od świeżego main
-albo przenieś bootstrap PR-em na istniejący develop; nigdy nie resetuj cudzej pracy.
-Push develop stosuje migracje nowego Supabase i publikuje pierwszy preview.
-Po migracjach utwórz osobnego administratora dev.
-
-Później: feature → PR do develop → testy na stałym aliasie → gałąź wydania od świeżego develop → PR do main → produkcja. Przygotowanie
+Feature → PR do develop → testy na stałym aliasie → gałąź wydania od świeżego develop → PR do main → produkcja. Przygotowanie
 wydania opisuje [skill VHSBOARD release](../.agents/skills/vhsboard-release/SKILL.md).
 Hotfix i commit notatek wydania z main przenieś również do develop przez PR
 przed kolejnym wydaniem. Wymagaj czterech
 rzeczywistych kontroli Verify na obu branchach; nie omijaj istniejących reguł.
 Merge przenosi kod i migracje, ale nie oferty, konta ani pliki CMS.
-
-Usuń stare repository-level kopie konfiguracji Supabase/SEO dopiero po zielonych
-wdrożeniach i sprawdzeniu Verify do obu branchy. Wspólne dane firmy mogą pozostać.
 
 ## Przygotowanie i publikacja wydania
 
@@ -150,13 +280,11 @@ zgodą na merge lub deploy; nie uruchamiaj ich bez polecenia użytkownika.
   polecenia użytkownika. Nie twórz raportu sesji ani kolekcji dowodów w `docs/`.
 - Nie zgłaszaj wdrożenia na podstawie merge lub samego lokalnego buildu.
 
-## Przyszłe przepięcie domeny
+## Kontrola domeny
 
-Osobny etap po uzyskaniu dostępów hosting/domena z VHS-051: audyt URL WordPress
-oraz przekierowań 301, zachowanie DNS poczty, dodanie Pages Custom domain i TLS,
-aktualizacja Auth produkcji, `VITE_SITE_URL=https://vhsboard.pl`, dopiero przy
-uruchomieniu indeksowania `VITE_SEO_INDEXING=true`, nowy build/deploy i kontrola SEO.
-Redirect dokładnie z `vhsboard.pages.dev` nie może objąć aliasu develop.
+Sprawdzaj domenę produkcyjną, TLS, DNS poczty, przekierowania, Auth i SEO
+po zmianach konfiguracji. Redirect z technicznej subdomeny Pages nie może
+objąć aliasu develop. Procedury i mapowania legacy opisuje [runbook SEO](seo-runbook.md).
 
 ## Zmiany treści
 
