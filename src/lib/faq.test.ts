@@ -25,8 +25,8 @@ describe("public FAQ content", () => {
     );
     expect(aboutUsFaqItems).toHaveLength(8);
     expect(aboutUsFaqItems[0]!.answer).toContain("to szkoła snowboardu i biuro podróży z Łodzi");
-    expect(aboutUsFaqItems[1]!.answer).toContain("w Polskę za granicę");
-    expect(aboutUsFaqItems[7]!.answer).toContain("Kameralne grupy, osobisty kontakt");
+    expect(aboutUsFaqItems[1]!.answer).toContain("w Polskę i za granicę");
+    expect(aboutUsFaqItems[7]!.answer).toContain("Sporty deskowe znamy z własnego doświadczenia");
   });
 
   it("keeps six parent-focused camp questions", () => {

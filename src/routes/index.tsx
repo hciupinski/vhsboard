@@ -46,7 +46,7 @@ const entryPoints = [
   {
     to: "/eventy",
     title: "Eventy",
-    text: "Sport, energia i aktywności, które przyciągają ludzi i rozkręcają wydarzenia.",
+    text: "Tory skimboardowe i strefy skate na dni miast, pikniki rodzinne i eventy w centrach handlowych.",
     action: "Sprawdź eventy",
     image: eventy,
     imageAlt: "Uczestnik eventu na mobilnym torze skimboardowym VHSBOARD",
@@ -54,7 +54,7 @@ const entryPoints = [
   {
     to: "/obozy",
     title: "Obozy",
-    text: "Obozy i półkolonie dla dzieci i młodzieży - dobra zabawa w małych grupach.",
+    text: "Obozy i półkolonie sportowe dla dzieci i młodzieży - dobra zabawa w małych grupach.",
     action: "Poznaj obozy",
     image: obozy,
     imageAlt: "Dziecko na snowboardzie podczas zimowego obozu VHSBOARD",

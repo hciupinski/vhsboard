@@ -532,7 +532,7 @@ describe("static public pages", () => {
         "max-lg:hyphens-auto",
       );
     }
-    for (const copy of [/Zmieniają się miejsca i warunki/i, /Poznaj nas bliżej - sprawdź/i]) {
+    for (const copy of [/Poznaj atmosferę wyjazdów VHS/i, /Poznaj nas bliżej - sprawdź/i]) {
       expect(screen.getByText(copy)).toHaveClass("max-lg:text-justify", "max-lg:hyphens-auto");
     }
   });
@@ -541,7 +541,7 @@ describe("static public pages", () => {
     const home = await renderRoute("/", HomeRoute);
     expect(
       screen.getByText(
-        "Obozy i półkolonie dla dzieci i młodzieży - dobra zabawa w małych grupach.",
+        "Obozy i półkolonie sportowe dla dzieci i młodzieży - dobra zabawa w małych grupach.",
       ),
     ).toBeInTheDocument();
     expect(

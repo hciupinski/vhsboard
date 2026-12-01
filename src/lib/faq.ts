@@ -1,7 +1,7 @@
 export type FaqItem = {
   question: string;
   answer: string;
-  link?: { text: string; href: string };
+  links?: readonly { text: string; href: string; external?: boolean }[];
 };
 
 export const tripFaqItems: readonly FaqItem[] = [
@@ -33,13 +33,15 @@ export const tripFaqItems: readonly FaqItem[] = [
   {
     question: "Czy mogę pojechać na wyjazd bez własnej ekipy?",
     answer:
-      "Jasne! Wiele osób zapisuje się na nasze wyjazdy samodzielnie. Stawiamy na kameralne grupy i dobrą atmosferę, dlatego szybko można poznać pozostałych uczestników. Niejedna ekipa, która dziś jeździ razem, poznała się właśnie podczas wyjazdu VHS.",
+      "Jasne! Wiele osób zapisuje się na nasze wyjazdy samodzielnie. Stawiamy na kameralne grupy i dobrą atmosferę, dlatego szybko można poznać pozostałych uczestników. Mamy szczęście do ludzi - na naszych wyjazdach rodzą się przyjaźnie na lata, czasem powstają związki, a niektóre nawet kończą się ślubem! ;)",
   },
   {
     question: "Jak wyglądają szkolenia podczas wyjazdów?",
     answer:
       "Szkolenia dopasowujemy do poziomu uczestników – od nauki podstaw po doskonalenie techniki i bardziej zaawansowaną jazdę. Zależy nam na realnym progresie, ale bez niepotrzebnej presji. Specjalizujemy się przede wszystkim we freestylu więc nauka salt, rotacji czy innych sztuczek na snowparku sprawia nam najwięcej frajdy.",
-    link: { text: "freestylu", href: "https://www.youtube.com/watch?v=k4DNSx4JNlU" },
+    links: [
+      { text: "freestylu", href: "https://www.youtube.com/watch?v=k4DNSx4JNlU", external: true },
+    ],
   },
   {
     question: "Kto prowadzi szkolenia podczas wyjazdów VHS?",
@@ -138,7 +140,11 @@ export const aboutUsFaqItems: readonly FaqItem[] = [
   {
     question: "Jakie wyjazdy organizujemy?",
     answer:
-      "Organizujemy wyjazdy snowboardowe i narciarskie, surf campy oraz obozy sportowe dla dzieci i młodzieży. W naszej ofercie znajdziesz zarówno dłuższe wyjazdy, jak i krótkie wypady - w Polskę za granicę. Aktualne kierunki i terminy sprawdzisz w zakładkach „Wyjazdy” oraz „Obozy”.",
+      "Organizujemy wyjazdy snowboardowe i narciarskie, surf campy oraz obozy sportowe dla dzieci i młodzieży. W naszej ofercie znajdziesz zarówno dłuższe wyjazdy, jak i krótkie wypady - w Polskę i za granicę. Aktualne kierunki i terminy sprawdzisz w zakładkach „Wyjazdy” oraz „Obozy”.",
+    links: [
+      { text: "Wyjazdy", href: "/wyjazdy" },
+      { text: "Obozy", href: "/obozy" },
+    ],
   },
   {
     question: "Czy VHS jest szkołą snowboardu z Łodzi?",
@@ -168,6 +174,6 @@ export const aboutUsFaqItems: readonly FaqItem[] = [
   {
     question: "Co wyróżnia VHS?",
     answer:
-      "Kameralne grupy, osobisty kontakt i instruktorzy, którzy sami żyją sportami deskowymi. Chcemy znać uczestników, mieć czas na wspólną jazdę i pomagać każdemu robić postępy. Równie ważne są dla nas atmosfera i relacje, które zostają po wyjeździe. Do eventów podchodzimy równie indywidualnie - dopasowujemy strefę do miejsca, wydarzenia i jego uczestników.",
+      "Sporty deskowe znamy z własnego doświadczenia i tą zajawką dzielimy się z innymi. Stawiamy na kameralne grupy i bezpośredni kontakt - poznajemy uczestników, pomagamy im robić postępy i mamy czas na wspólną jazdę. Liczą się dla nas zarówno nowe umiejętności, jak i dobra atmosfera oraz znajomości, które zostają po powrocie. Na eventach dajemy tę samą energię: pomagamy przełamać pierwsze obawy, spróbować jazdy na desce i poczuć satysfakcję z pierwszego udanego przejazdu.",
   },
 ];
