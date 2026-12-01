@@ -49,6 +49,27 @@ describe("resolveDeploymentTarget", () => {
 });
 
 describe("validateDeploymentEnvironment", () => {
+  it.each(["", "GTM-TEST123"])("allows an optional container setting: %s", (containerId) => {
+    expect(() =>
+      validateDeploymentEnvironment(production, {
+        ...fixture(false),
+        VITE_GTM_CONTAINER_ID: containerId,
+      }),
+    ).not.toThrow();
+  });
+
+  it.each(["not-a-container", "G-TEST123", "GTM-TEST&other=value"])(
+    "rejects an invalid GTM container before deployment: %s",
+    (containerId) => {
+      expect(() =>
+        validateDeploymentEnvironment(production, {
+          ...fixture(false),
+          VITE_GTM_CONTAINER_ID: containerId,
+        }),
+      ).toThrow("VITE_GTM_CONTAINER_ID");
+    },
+  );
+
   it("accepts isolated development", () => {
     expect(() => validateDeploymentEnvironment(development, fixture())).not.toThrow();
   });

@@ -61,6 +61,21 @@ Po zmianach konfiguracji lub deployu sprawdź canonicale, sitemapę, robots.txt
 i `index, follow` na `https://vhsboard.pl`. Utrzymuj zgodne adresy Auth
 i osobną konfigurację development.
 
+## Search Console i GA4
+
+Search Console nie wymaga tagu pomiarowego ani zgody cookies. Własność domeny
+utrzymuj przez rekord DNS, niezależnie od warunkowo ładowanego GTM. W istniejącej
+usłudze `vhsboard.pl` sprawdź mapę witryny `https://vhsboard.pl/sitemap.xml`;
+nie zakładaj drugiej usługi tylko z powodu wdrożenia analityki.
+
+Opcjonalne połączenie z GA4 wykonuje się w GA4 → Administracja → Połączenia
+usług → Połączenia z Search Console → Połącz. Wybierz zweryfikowaną usługę
+VHSBOARD, następnie strumień WWW z identyfikatorem `G-HKM8QPPSNR`, sprawdź
+wybór i zatwierdź. Wymagane są rola Edytujący w usłudze GA4 i status
+zweryfikowanego właściciela w Search Console; sam dostęp do obu paneli może
+nie wystarczyć. Nie zmienia to sposobu zbierania zgód na stronie.
+Zobacz [instrukcję Google](https://support.google.com/analytics/answer/10737381).
+
 ## HTML ofert i panelu
 
 Dynamiczne adresy `/wyjazdy/:slug` i `/obozy/:slug` otrzymują publiczny shell

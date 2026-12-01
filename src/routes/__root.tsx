@@ -13,6 +13,7 @@ import { DevelopmentBanner } from "@/components/environment/DevelopmentBanner";
 import { isDevelopmentSite } from "@/lib/env";
 
 import { CookieConsentProvider } from "@/components/cookie-consent/CookieConsentProvider";
+import { ConsentTracking } from "@/components/cookie-consent/ConsentTracking";
 import { PortalThemeProvider } from "@/components/public/PortalThemeProvider";
 import { getRobotsContent } from "@/lib/seo";
 
@@ -118,6 +119,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <PortalThemeProvider>
         <CookieConsentProvider>
+          <ConsentTracking />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
         </CookieConsentProvider>

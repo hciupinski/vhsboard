@@ -64,6 +64,12 @@ Techniczne SEO wymaga też `VITE_SITE_URL` (dokładnego originu HTTPS) oraz
 `VITE_SEO_INDEXING` (`true` na produkcji, `false` na develop); sitemapę i kontrolę
 statycznego outputu opisuje [runbook SEO](docs/seo-runbook.md).
 
+Opcjonalne `VITE_GTM_CONTAINER_ID` wybiera kontener GTM podczas buildu. Pusta
+wartość wyłącza integrację; kod nie zawiera domyślnego identyfikatora. Ustawiaj
+ją w odpowiednim GitHub Environment. Identyfikatory GA4 i Meta konfiguruj
+wyłącznie w GTM. Pomiar nadal wymaga zgód i działa tylko na produkcyjnej domenie;
+szczegóły opisuje [runbook wdrożenia](docs/deployment-runbook.md#pomiar-gtm-ga4-i-meta-pixel).
+
 ## Supabase lokalnie
 
 Migracje CMS, RLS i prywatny Storage wymagają Docker Desktop oraz Supabase CLI.

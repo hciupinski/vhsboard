@@ -1,3 +1,5 @@
+import { getGtmContainerIdFrom } from "../src/lib/env";
+
 export type DeploymentTarget = {
   branch: "main" | "develop";
   environment: "production" | "development";
@@ -68,6 +70,9 @@ export function validateDeploymentEnvironment(
         (siteUrl === "https://vhsboard.pl" && (indexing === "false" || indexing === "true"));
   if (!validSeo)
     throw new Error("VITE_SITE_URL or VITE_SEO_INDEXING is invalid for this environment.");
+  if (environment["VITE_GTM_CONTAINER_ID"] && !getGtmContainerIdFrom(environment)) {
+    throw new Error("VITE_GTM_CONTAINER_ID must be empty or a valid GTM container ID.");
+  }
 }
 
 export function validatePagesProject(project: unknown): void {

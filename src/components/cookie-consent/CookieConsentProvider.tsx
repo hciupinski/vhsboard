@@ -1,7 +1,8 @@
-import { type ReactNode, createContext, useEffect, useState } from "react";
+import { type ReactNode, createContext, useEffect, useRef, useState } from "react";
 
 import {
   defaultCookiePreferences,
+  COOKIE_CONSENT_UPDATED_KEY,
   getCookiePreferences,
   saveCookiePreferences,
   type CookiePreferences,
@@ -20,6 +21,7 @@ import { Switch } from "@/components/ui/switch";
 
 type CookieConsentContextValue = {
   openPreferences: () => void;
+  consent: CookiePreferences | null;
 };
 
 export const CookieConsentContext = createContext<CookieConsentContextValue | null>(null);
@@ -29,19 +31,54 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
   const [isBannerOpen, setIsBannerOpen] = useState(false);
   const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
   const [preferences, setPreferences] = useState(defaultCookiePreferences);
+  const [consent, setConsent] = useState<CookiePreferences | null>(null);
+  const savedConsent = useRef<CookiePreferences | null>(null);
 
   useEffect(() => {
     const storedPreferences = getCookiePreferences();
+    savedConsent.current = storedPreferences;
 
     setPreferences(storedPreferences ?? defaultCookiePreferences);
+    setConsent(storedPreferences ?? defaultCookiePreferences);
     setIsBannerOpen(storedPreferences === null);
     setIsReady(true);
+
+    const restore = () => {
+      const next = getCookiePreferences();
+      if (
+        next?.analytics === savedConsent.current?.analytics &&
+        next?.marketing === savedConsent.current?.marketing
+      )
+        return;
+      savedConsent.current = next;
+      setConsent(next ?? defaultCookiePreferences);
+      setPreferences(next ?? defaultCookiePreferences);
+      setIsBannerOpen(next === null);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === COOKIE_CONSENT_UPDATED_KEY || event.key === null) restore();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") restore();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("focus", restore);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("focus", restore);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, []);
 
   const savePreferences = (nextPreferences: CookiePreferences) => {
     if (!saveCookiePreferences(nextPreferences)) return;
 
+    savedConsent.current = nextPreferences;
     setPreferences(nextPreferences);
+    setConsent(nextPreferences);
     setIsBannerOpen(false);
     setIsPreferencesOpen(false);
   };
@@ -52,7 +89,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <CookieConsentContext.Provider value={{ openPreferences }}>
+    <CookieConsentContext.Provider value={{ openPreferences, consent }}>
       {children}
       {isReady && isBannerOpen ? (
         <CookieConsentBanner
@@ -157,14 +194,14 @@ function CookiePreferencesDialog({
           />
           <CookieCategory
             checked={preferences.analytics}
-            description="Pomogą nam w przyszłości zrozumieć, jak odwiedzający korzystają ze strony."
+            description="Pozwalają Google Analytics mierzyć odwiedziny i pomagać nam zrozumieć, jak korzystasz ze strony."
             id="cookie-analytics"
             label="Analityczne"
             onCheckedChange={(analytics) => onPreferencesChange({ ...preferences, analytics })}
           />
           <CookieCategory
             checked={preferences.marketing}
-            description="Pozwolą w przyszłości dopasować komunikację i reklamy do Twoich zainteresowań."
+            description="Pozwalają Meta Pixel mierzyć skuteczność reklam i dopasowywać je do Twoich zainteresowań. Obejmują też zgody reklamowe Google."
             id="cookie-marketing"
             label="Marketingowe"
             onCheckedChange={(marketing) => onPreferencesChange({ ...preferences, marketing })}

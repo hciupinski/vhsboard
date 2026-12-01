@@ -160,8 +160,67 @@ URI-encoded JSON with boolean `analytics` and `marketing`, a 180-day lifetime,
 or invalid preferences show the banner after the provider mounts; browser APIs
 are guarded for prerendering. The public footer reopens the Radix preferences
 dialog. A failed persistence attempt leaves the UI open rather than claiming
-the choice was saved. The banner itself adds no analytics or marketing tags;
-any future optional integration must enforce its category's consent explicitly.
+the choice was saved. The context exposes persisted consent separately from the
+dialog's editable preferences; changing a switch alone never enables tracking.
+After a successful cookie save, `vhsboard_cookie_consent_updated` in localStorage
+notifies other tabs; its value is only a timestamp, never an alternative consent
+record. The provider rereads the cookie on that storage event, window focus,
+visibility restoration and `pageshow` (including BFCache). If localStorage is
+unavailable, cookie saving still succeeds and focus/pageshow reconciliation
+remains active. Unchanged stored values do not reset unsaved dialog switches.
+
+`ConsentTracking` connects saved consent and completed router renders to
+`src/lib/consent-tracking.ts`. Basic Consent Mode v2 queues denied defaults and
+the saved update before requesting the single GTM container configured through
+the public build-time environment variable `VITE_GTM_CONTAINER_ID`. Missing or
+invalid values disable tracking without a fallback; the deployment validator
+rejects a nonempty malformed ID. GA4 and Meta IDs live only in GTM, not app code.
+The request is deferred until either optional category is granted. There is no
+unconditional GTM script or noscript iframe, and no direct GA4/Meta installation.
+Both build-time `VITE_SITE_URL` and the browser origin must be exactly
+`https://vhsboard.pl`. Admin routes (including mixed-case and encoded paths),
+internal shells, offer previews and authentication callback URLs are excluded.
+Both the router URL and the browser's current query/fragment are checked for
+authentication callbacks, which can arrive on the root password-recovery URL.
+An unexpired password-recovery session marker also blocks tracking after Auth
+has consumed the URL fragment and before it completes the CMS redirect.
+Entering an excluded route after tracking starts reloads the document to unload
+the tags. The bridge stops it at the router's `onBeforeLoad` boundary and
+explicitly replaces the document with the target URL, preserving query and hash
+even if the router has not yet flushed browser history.
+
+Analytics consent maps to `analytics_storage`; marketing maps to `ad_storage`,
+`ad_user_data` and `ad_personalization`. Meta is independently gated by the
+marketing flag; Google Consent Mode does not authorize third-party tags itself.
+The GTM workspace must enforce these categories, including every future tag.
+
+The browser publishes two data-layer events:
+
+- `vhsboard_consent_update` after initial restoration and changed saved consent,
+  with boolean `consent_analytics` and `consent_marketing`, plus the same page
+  metadata as the page-view event so tag initialization can use cleaned URLs.
+- `vhsboard_page_view` for the current consented page and subsequent public SPA
+  navigation. It includes the same consent flags, booleans `send_analytics` and
+  `send_marketing`, and `page_location`, `page_title`, `page_referrer`. The send
+  flags select recipients: adding a category on the same page does not repeat
+  its page view for the already active category.
+
+Pre-consent navigation is not replayed. Data-layer locations and referrers exclude query
+strings and fragments; internal admin/preview referrers are discarded. Query-only
+and hash-only navigation does not count as a page view. GTM must disable automatic
+page views and use this event as the single source of page-view measurement.
+This cleaning controls data-layer fields and the documented GA4 parameters;
+third-party scripts such as Meta can still read the actual browser URL after
+their consent is granted. Authentication callbacks therefore block loading
+entirely rather than relying on URL cleaning.
+Revoking a previously active category removes its known first-party root cookies
+(`_ga*`, `_gid`, `_gat*` for analytics; `_fbp`, `_fbc`, `_gcl_*` for marketing)
+and reloads with the saved choice. It does not issue a denied update into an
+already running Google tag, which could otherwise continue cookieless pings.
+The new document restores the remaining grants; this is a new page load.
+The app cannot remove cookies belonging to Google/Meta domains or custom tags.
+See the [deployment runbook](deployment-runbook.md#pomiar-gtm-ga4-i-meta-pixel)
+for container configuration and acceptance checks.
 
 ## Homepage carousel
 
