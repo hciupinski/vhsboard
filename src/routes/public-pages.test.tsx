@@ -530,7 +530,7 @@ describe("static public pages", () => {
       expect(screen.getByText(copy).parentElement).toHaveClass("text-start");
     }
     for (const copy of [/Poznaj atmosferę wyjazdów VHS/i, /Poznaj nas bliżej - sprawdź/i]) {
-      expect(screen.getByText(copy)).toHaveClass("max-lg:text-justify", "max-lg:hyphens-auto");
+      expect(screen.getByText(copy)).toHaveClass("text-start");
     }
   });
 
