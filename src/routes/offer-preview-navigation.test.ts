@@ -94,10 +94,7 @@ it.each([
     "/obozy/na-desce?preview=true&utm_source=test#opis",
     "/obozy/na-desce?preview=true&utm_source=test#opis",
   ],
-  [
-    "/wypozyczalnia?kind=&slug=&utm_source=test#sprzet",
-    "/wypozyczalnia?utm_source=test#sprzet",
-  ],
+  ["/wypozyczalnia?kind=&slug=&utm_source=test#sprzet", "/wypozyczalnia?utm_source=test#sprzet"],
   [
     "/wypozyczalnia?kind=trip&slug=na-desce&utm_source=test#sprzet",
     "/wypozyczalnia?kind=trip&slug=na-desce&utm_source=test#sprzet",
