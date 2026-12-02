@@ -1,7 +1,7 @@
 import { OfferDetailSections } from "@/components/offers/sections/OfferDetailSections";
 import { getOfferSections } from "@/lib/offers/sections";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, stripSearchParams } from "@tanstack/react-router";
 import { CalendarDays, MapPin, Wallet } from "lucide-react";
 import { z } from "zod";
 
@@ -31,6 +31,7 @@ export const Route = createFileRoute("/obozy/$slug")({
       .optional()
       .transform((value) => value === true || value === "true"),
   }),
+  search: { middlewares: [stripSearchParams({ preview: false })] },
   loaderDeps: ({ search }) => ({ preview: search.preview }),
   loader: async ({ context, params, deps }) => {
     const preview = deps.preview;
