@@ -93,6 +93,34 @@ describe("public navigation", () => {
     expect(screen.getByRole("link", { name: "Obozy" })).toHaveAttribute("href", "/obozy");
   });
 
+  it("shows the complete navigation in the same order on desktop and mobile", async () => {
+    const user = userEvent.setup();
+    await renderPublicChrome("/");
+
+    const expectedLinks = [
+      ["Wyjazdy", "/wyjazdy"],
+      ["Obozy", "/obozy"],
+      ["Eventy", "/eventy"],
+      ["O nas", "/o-nas"],
+      ["Kontakt", "/kontakt"],
+    ];
+    const linkDetails = (navigation: HTMLElement) =>
+      within(navigation)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]);
+
+    const desktopNavigation = screen.getByRole("navigation", { name: "Nawigacja główna" });
+    const desktopLinks = within(desktopNavigation).getByRole("link", {
+      name: "Wyjazdy",
+    }).parentElement!;
+    expect(linkDetails(desktopLinks)).toEqual(expectedLinks);
+
+    await user.click(screen.getByRole("button", { name: "Otwórz menu" }));
+    expect(linkDetails(screen.getByRole("navigation", { name: "Menu mobilne" }))).toEqual(
+      expectedLinks,
+    );
+  });
+
   it("opens the same navigation in a labelled mobile menu", async () => {
     const user = userEvent.setup();
     await renderPublicChrome("/");
