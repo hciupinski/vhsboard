@@ -72,6 +72,7 @@ begin
     short_description,
     location,
     duration_days,
+    duration_nights,
     price_from,
     booking_url,
     status
@@ -85,6 +86,7 @@ begin
       'Wystarczająco długi opis testowego szkicu oferty.',
       'Hel',
       7,
+      6,
       1200,
       'https://zapisy.example.test/szkic',
       'draft'
@@ -97,6 +99,7 @@ begin
       'Wystarczająco długi opis opublikowanej oferty testowej.',
       'Szczyrk',
       5,
+      4,
       1800,
       'https://zapisy.example.test/opublikowana',
       'draft'
@@ -109,6 +112,7 @@ begin
       'Wystarczająco długi opis archiwalnej oferty testowej.',
       'Fuerteventura',
       10,
+      9,
       2500,
       'https://zapisy.example.test/archiwalna',
       'archived'
@@ -139,6 +143,7 @@ begin
     description,
     location,
     duration_days,
+    duration_nights,
     price_from,
     booking_url,
     status
@@ -180,6 +185,7 @@ begin
       ),
       'Wrocław',
       5,
+      null,
       1200,
       'https://zapisy.example.test/wake-lato-2026-turnus-1',
       'draft'
@@ -220,6 +226,7 @@ begin
       ),
       'Szczyrk',
       5,
+      null,
       1400,
       'https://zapisy.example.test/snow-zima-2026-turnus-1',
       'draft'
@@ -356,6 +363,7 @@ begin
       short_description,
       location,
       duration_days,
+      duration_nights,
       price_from,
       booking_url
     )
@@ -367,6 +375,7 @@ begin
       'Wystarczająco długi opis niedozwolonej operacji anonimowej.',
       'Hel',
       4,
+      3,
       1000,
       'https://zapisy.example.test/anon-odmowa'
     );
@@ -436,6 +445,7 @@ begin
       short_description,
       location,
       duration_days,
+      duration_nights,
       price_from,
       booking_url
     )
@@ -447,6 +457,7 @@ begin
       'Wystarczająco długi opis niedozwolonej operacji zapisu.',
       'Hel',
       4,
+      3,
       1000,
       'https://zapisy.example.test/odmowa'
     );
@@ -523,6 +534,7 @@ begin
     short_description,
     location,
     duration_days,
+    duration_nights,
     price_from,
     booking_url
   )
@@ -534,6 +546,7 @@ begin
     'Wystarczająco długi opis szkicu tworzonego przez administratora.',
     'Peniche',
     6,
+    5,
     1900,
     'https://zapisy.example.test/zarzadzany'
   )
@@ -609,6 +622,7 @@ begin
       short_description,
       location,
       duration_days,
+      duration_nights,
       price_from,
       booking_url,
       status
@@ -621,6 +635,7 @@ begin
       'Wystarczająco długi opis nieprawidłowej publikacji administratora.',
       'Peniche',
       6,
+      5,
       1900,
       'https://zapisy.example.test/bezposrednia-publikacja',
       'published'

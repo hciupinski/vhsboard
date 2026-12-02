@@ -80,6 +80,7 @@ type PublicOfferBase = {
   startDate: string | null;
   endDate: string | null;
   durationDays: number;
+  durationNights?: number | null;
   audience?: string | null;
   groupSizeMin: number | null;
   groupSizeMax: number | null;

@@ -2,7 +2,7 @@ import { isValidBookingUrl } from "@/lib/offers/booking-url";
 import { BookingButton } from "./BookingButton";
 import { getTodayInWarsaw } from "@/lib/offers/home-offers";
 import { hasFutureBooking } from "@/lib/offers/offer-timing";
-import { formatPriceFrom, formatTripDates } from "@/lib/offers/formatters";
+import { formatNights, formatPriceFrom, formatTripDates } from "@/lib/offers/formatters";
 import type { PublicOffer } from "@/lib/offers/types";
 
 export function OfferFacts({
@@ -25,10 +25,16 @@ export function OfferFacts({
           <dt className="text-muted-foreground">Termin</dt>
           <dd className="font-medium">{formatTripDates(offer.startDate, offer.endDate)}</dd>
         </div>
-        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-border pb-2">
-          <dt className="text-muted-foreground">Czas</dt>
-          <dd className="font-medium">{offer.durationDays} dni</dd>
-        </div>
+        {offer.offerKind === "day_camp" || offer.durationNights != null ? (
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-border pb-2">
+            <dt className="text-muted-foreground">Czas</dt>
+            <dd className="font-medium">
+              {offer.offerKind === "day_camp"
+                ? `${offer.durationDays} dni`
+                : formatNights(offer.durationNights!)}
+            </dd>
+          </div>
+        ) : null}
         {offer.audience?.trim() ? (
           <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-border pb-2">
             <dt className="text-muted-foreground">Dla kogo</dt>

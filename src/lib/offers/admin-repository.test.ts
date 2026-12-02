@@ -44,6 +44,7 @@ const completeInput: EditableOfferInput = {
   startDate: "2026-06-12",
   endDate: "2026-06-18",
   durationDays: 7,
+  durationNights: 6,
   groupSizeMin: 12,
   groupSizeMax: 18,
   priceFrom: 3100,
@@ -66,6 +67,7 @@ const draftRow = {
   start_date: completeInput.startDate,
   end_date: completeInput.endDate,
   duration_days: completeInput.durationDays,
+  duration_nights: completeInput.durationNights,
   group_size_min: completeInput.groupSizeMin,
   group_size_max: completeInput.groupSizeMax,
   price_from: completeInput.priceFrom,
@@ -239,6 +241,8 @@ describe("administrator offer repository", () => {
         title: completeInput.title,
         status: "draft",
         show_last_places_badge: true,
+        duration_days: 7,
+        duration_nights: 6,
       }),
     );
   });

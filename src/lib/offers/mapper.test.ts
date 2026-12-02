@@ -171,6 +171,7 @@ describe("offer row mappers", () => {
       startDate: "2026-06-12",
       endDate: "2026-06-18",
       durationDays: 7,
+      durationNights: null,
       groupSizeMin: 12,
       groupSizeMax: 18,
       priceFrom: 3100,

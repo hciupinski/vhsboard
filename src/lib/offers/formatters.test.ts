@@ -31,3 +31,17 @@ describe("offer formatters", () => {
     expect(formatGroupSize(null, null)).toBe("Liczebność grupy wkrótce");
   });
 });
+
+describe("formatNights", () => {
+  it.each([
+    [0, "0 nocy"],
+    [1, "1 noc"],
+    [2, "2 noce"],
+    [7, "7 nocy"],
+    [12, "12 nocy"],
+    [22, "22 noce"],
+  ])("formats %i nights", async (count, expected) => {
+    const { formatNights } = await import("./formatters");
+    expect(formatNights(count)).toBe(expected);
+  });
+});
