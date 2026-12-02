@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { RentalSection } from "@/components/public/RentalSection";
@@ -19,6 +19,7 @@ export const Route = createFileRoute("/wypozyczalnia")({
     kind: typeof search["kind"] === "string" ? search["kind"] : "",
     slug: typeof search["slug"] === "string" ? search["slug"] : "",
   }),
+  search: { middlewares: [stripSearchParams({ kind: "", slug: "" })] },
   component: RentalPage,
 });
 
