@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { FaqSection } from "./FaqSection";
-import { tripFaqItems } from "@/lib/faq";
+import { aboutUsFaqItems, tripFaqItems } from "@/lib/faq";
 
 afterEach(cleanup);
 
@@ -19,6 +19,28 @@ describe("FaqSection", () => {
       "https://www.youtube.com/watch?v=k4DNSx4JNlU",
     );
   });
+  it("links both destinations within the about-us answer", async () => {
+    const user = userEvent.setup();
+    render(<FaqSection headingId="about-faq" items={aboutUsFaqItems} />);
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Kim jesteśmy?" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Jakie wyjazdy organizujemy?" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    for (const [name, href] of [
+      ["Wyjazdy", "/wyjazdy"],
+      ["Obozy", "/obozy"],
+    ] as const) {
+      await user.tab();
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveFocus();
+      expect(link).toHaveAttribute("href", href);
+      expect(link).toHaveClass("underline");
+      expect(link).not.toHaveAttribute("target", "_blank");
+    }
+  });
+
   it("exposes a Polish FAQ heading and opens an answer on request", async () => {
     const user = userEvent.setup();
 
