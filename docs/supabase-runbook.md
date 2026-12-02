@@ -360,3 +360,27 @@ tego runbooka. Hasło użytkownik wpisuje w zalogowanej przeglądarce; nie w cza
 Oferty TEST, zdjęcia i PDF-y twórz tylko w dev. Zmiana motywu dev nie powinna
 zmienić produkcji. Powtórz testy RLS lokalnie/disposable; nigdy nie wykonuj
 `db reset` lub fixture tests przeciw produkcji.
+
+## Liczba noclegów wyjazdów
+
+Migracja `20261202120000_offer_duration_nights.sql` pozostawia historyczne wartości
+`duration_nights` jako `NULL`: sama liczba dni nie potwierdza liczby noclegów.
+Przed wdrożeniem sprawdź migrację na kopii bazy, zastosuj ją przed nową wersją
+frontendu i odśwież CMS. Starszy CMS nie zapisze nowego wyjazdu ani zmiany
+liczby dni, która rozjechałaby się z liczbą nocy.
+
+Po wdrożeniu znajdź wyjazdy wymagające weryfikacji:
+
+```sql
+select id, slug, status, duration_days, start_date, end_date
+from public.offers
+where offer_kind = 'trip' and duration_nights is null
+order by status, slug;
+```
+
+Potwierdź liczbę noclegów dla każdej oferty z organizatorem i uzupełnij ją
+w CMS. Do czasu weryfikacji publiczna oferta nie pokazuje czasu pobytu;
+nie da się zapisać wyjazdu ani opublikować szkicu bez tej wartości. Przy
+zapisie CMS synchronizuje `duration_days` z liczbą nocy plus jeden. Półkolonie
+nadal wyliczają liczbę dni z turnusów. Po uzupełnieniu ponów zapytanie, aby
+sprawdzić pozostałe niewyjaśnione oferty.

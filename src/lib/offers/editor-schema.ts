@@ -17,6 +17,7 @@ export type EditableOfferInput = {
   startDate: string | null;
   endDate: string | null;
   durationDays: number;
+  durationNights?: number | null;
   audience?: string | null | undefined;
   groupSizeMin: number | null;
   groupSizeMax: number | null;
@@ -221,6 +222,7 @@ const tripEditorOfferInputSchema = z
         .int("Czas trwania musi być liczbą całkowitą.")
         .min(1, "Czas trwania musi wynosić co najmniej 1 dzień.")
         .max(60, "Czas trwania nie może być dłuższy niż 60 dni."),
+      durationNights: z.number().int().min(0).max(59).nullable().default(null),
       audience: z.string().trim().max(240).nullable().optional(),
       groupSizeMin: groupSizeSchema("Minimalna liczba uczestników"),
       groupSizeMax: groupSizeSchema("Maksymalna liczba uczestników"),
@@ -368,6 +370,7 @@ const dayCampEditorOfferInputSchema = z
     startDate: z.unknown(),
     endDate: z.unknown(),
     durationDays: z.unknown(),
+    durationNights: z.unknown().optional(),
     audience: z.string().trim().max(240).nullable().optional(),
     groupSizeMin: groupSizeSchema("Minimalna liczba uczestników"),
     groupSizeMax: groupSizeSchema("Maksymalna liczba uczestników"),
@@ -396,6 +399,7 @@ const dayCampEditorOfferInputSchema = z
         terms[0]!.endDate,
       ),
       durationDays: Math.max(...terms.map((term) => daysInTerm(term.startDate, term.endDate))),
+      durationNights: null,
       priceFrom: Math.min(...cheapest.priceOptions.map((option) => option.price)),
       bookingUrl: cheapest.bookingUrl,
     };
@@ -427,6 +431,8 @@ export const storedEditorOfferInputSchema = z.preprocess(
 
 const createEditorInputSchema = (previousParagraphs?: readonly string[]) =>
   storedEditorOfferInputSchema.superRefine((offer, ctx) => {
+    if ((offer.offerKind ?? "trip") === "trip" && offer.durationNights == null)
+      ctx.addIssue({ code: "custom", path: ["durationNights"], message: "Podaj liczbę noclegów." });
     if (offer.activity === "")
       ctx.addIssue({ code: "custom", path: ["activity"], message: "Wybierz rodzaj wyjazdu." });
     const paragraphs = offer.content.paragraphs;
@@ -478,6 +484,7 @@ export function createEmptyEditableOfferInput(): EditableOfferInput {
     startDate: null,
     endDate: null,
     durationDays: 1,
+    durationNights: null,
     groupSizeMin: null,
     groupSizeMax: null,
     priceFrom: 0,
@@ -529,6 +536,7 @@ export function changeEditableOfferKind(
       startDate: null,
       endDate: null,
       durationDays: 1,
+      durationNights: null,
       groupSizeMin: null,
       groupSizeMax: null,
       priceFrom: 0,
@@ -551,6 +559,7 @@ export function changeEditableOfferKind(
     startDate: null,
     endDate: null,
     durationDays: 1,
+    durationNights: null,
     groupSizeMin: null,
     groupSizeMax: null,
     priceFrom: 0,

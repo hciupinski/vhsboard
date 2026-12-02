@@ -27,6 +27,7 @@ const completeInput: EditableOfferInput = {
   startDate: "2026-06-12",
   endDate: "2026-06-18",
   durationDays: 7,
+  durationNights: 6,
   groupSizeMin: 12,
   groupSizeMax: 18,
   priceFrom: 3100,
@@ -321,8 +322,8 @@ describe("OfferEditorForm", () => {
     );
     fireEvent.change(screen.getByLabelText("Data rozpoczęcia"), { target: { value: "" } });
     expect(onChange).toHaveBeenLastCalledWith({ ...completeInput, startDate: null });
-    fireEvent.change(screen.getByLabelText("Liczba dni"), { target: { value: "" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...completeInput, durationDays: 0 });
+    fireEvent.change(screen.getByLabelText("Liczba nocy"), { target: { value: "" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...completeInput, durationNights: null });
     fireEvent.change(screen.getByLabelText("Cena od"), { target: { value: "" } });
     expect(onChange).toHaveBeenLastCalledWith({ ...completeInput, priceFrom: 0 });
   });

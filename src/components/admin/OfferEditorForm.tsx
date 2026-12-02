@@ -72,7 +72,7 @@ export function OfferEditorForm({
         : [
             "startDate",
             "endDate",
-            "durationDays",
+            "durationNights",
             "groupSizeMin",
             "groupSizeMax",
             "priceFrom",

@@ -41,8 +41,8 @@ select ok(not public.is_valid_offer_sections(jsonb_build_object('schemaVersion',
 
 insert into auth.users(id) values ('90000000-0000-4000-8000-000000000001'),('90000000-0000-4000-8000-000000000002');
 insert into public.profiles(id,role) values ('90000000-0000-4000-8000-000000000001','admin'),('90000000-0000-4000-8000-000000000002','editor');
-insert into public.offers(id,slug,activity,title,subtitle,short_description,location,duration_days,price_from,booking_url,status,description)
-values ('90000000-0000-4000-8000-000000000003','qa-vhs020-local-only','snow','Test oferty','Podtytuł testowy','Opis oferty używanej wyłącznie do testu lokalnego.','Test',7,100,'https://example.test','draft','{"schemaVersion":2,"paragraphs":["Opis wyjazdu"],"highlights":["Program"],"included":["Opieka"],"excluded":["Dojazd"],"schedule":[{"day":"Dzień 1","text":"Przyjazd"}]}');
+insert into public.offers(id,slug,activity,title,subtitle,short_description,location,duration_days,duration_nights,price_from,booking_url,status,description)
+values ('90000000-0000-4000-8000-000000000003','qa-vhs020-local-only','snow','Test oferty','Podtytuł testowy','Opis oferty używanej wyłącznie do testu lokalnego.','Test',7,6,100,'https://example.test','draft','{"schemaVersion":2,"paragraphs":["Opis wyjazdu"],"highlights":["Program"],"included":["Opieka"],"excluded":["Dojazd"],"schedule":[{"day":"Dzień 1","text":"Przyjazd"}]}');
 insert into storage.objects(bucket_id,name) values
 ('offer-images','offers/90000000-0000-4000-8000-000000000003/90000000-0000-4000-8000-000000000004.webp'),
 ('offer-images','offers/90000000-0000-4000-8000-000000000003/90000000-0000-4000-8000-000000000005.webp'),
@@ -95,8 +95,8 @@ select throws_ok($$update public.offers set description=jsonb_set(description,'{
 select lives_ok($$update public.offers set description=jsonb_set(description,'{priceNote}','""') where id='90000000-0000-4000-8000-000000000003'$$,'current editor can clear the price note');
 reset role;
 -- Exercise camp publication and subsequent icon edits through the real guard.
-insert into public.offers(id,slug,offer_kind,activity,title,subtitle,short_description,location,duration_days,price_from,booking_url,status,description)
-values ('90000000-0000-4000-8000-000000000030','qa-icons-camp','day_camp','snow','Test obozu','Testowy podtytuł','Wystarczająco długi opis testowego obozu.','Szczyrk',5,1400,'https://example.test','draft',
+insert into public.offers(id,slug,offer_kind,activity,title,subtitle,short_description,location,duration_days,duration_nights,price_from,booking_url,status,description)
+values ('90000000-0000-4000-8000-000000000030','qa-icons-camp','day_camp','snow','Test obozu','Testowy podtytuł','Wystarczająco długi opis testowego obozu.','Szczyrk',5,null,1400,'https://example.test','draft',
 '{"paragraphs":["Opis obozu"],"highlights":["Program"],"included":["Opieka"],"excluded":["Dojazd"],"dayProgram":[{"time":"09:00","text":"Rozgrzewka"}],"venueDescription":"Stok dla dzieci.","parentInfo":{"ageRange":"7–12 lat","supervision":"Stała opieka.","safety":"Zajęcia w kaskach."},"terms":[{"label":"Turnus 1","startDate":"2027-02-01","endDate":"2027-02-05","bookingUrl":"https://example.test","priceOptions":[{"label":"Podstawowy","price":1400}]}]}');
 insert into storage.objects(bucket_id,name) values ('offer-images','offers/90000000-0000-4000-8000-000000000030/90000000-0000-4000-8000-000000000031.webp');
 insert into public.offer_images(offer_id,storage_path,alt_text,category,position) values ('90000000-0000-4000-8000-000000000030','offers/90000000-0000-4000-8000-000000000030/90000000-0000-4000-8000-000000000031.webp','Zdjęcie obozu','gallery',0);

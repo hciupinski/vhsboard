@@ -29,6 +29,7 @@ const completeInput: EditableOfferInput = {
   startDate: "2026-06-12",
   endDate: "2026-06-18",
   durationDays: 7,
+  durationNights: 6,
   groupSizeMin: 12,
   groupSizeMax: 18,
   priceFrom: 3100,
@@ -540,5 +541,23 @@ describe("editor offer input schema", () => {
     });
 
     expect(errors).toHaveProperty("content.highlights.1");
+  });
+});
+
+describe("trip nights", () => {
+  it("requires a whole number from 0 to 59 when saving and publishing", () => {
+    for (const nights of [null, -1, 60, 1.5]) {
+      expect(
+        editorOfferInputSchema.safeParse({ ...completeInput, durationNights: nights }).success,
+      ).toBe(false);
+      expect(
+        validateOfferForPublication({ ...completeInput, durationNights: nights }).success,
+      ).toBe(false);
+    }
+    for (const nights of [0, 59]) {
+      expect(
+        editorOfferInputSchema.safeParse({ ...completeInput, durationNights: nights }).success,
+      ).toBe(true);
+    }
   });
 });

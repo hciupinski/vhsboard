@@ -21,7 +21,7 @@ import {
 } from "./publication-readiness";
 
 const ADMIN_COLUMNS =
-  "id,slug,offer_kind,activity,title,subtitle,short_description,description,location,start_date,end_date,duration_days,audience,group_size_min,group_size_max,price_from,currency,booking_url,show_last_places_badge,hero_image,status";
+  "id,slug,offer_kind,activity,title,subtitle,short_description,description,location,start_date,end_date,duration_days,duration_nights,audience,group_size_min,group_size_max,price_from,currency,booking_url,show_last_places_badge,hero_image,status";
 const ADMIN_LIST_COLUMNS = `${ADMIN_COLUMNS},updated_at`;
 const OFFER_IMAGES_BUCKET = "offer-images";
 const SIGNED_URL_TTL_SECONDS = 3600;
@@ -127,6 +127,7 @@ const toEditableOfferInput = (row: Record<string, unknown>): EditableOfferInput 
     startDate: row["start_date"],
     endDate: row["end_date"],
     durationDays: row["duration_days"],
+    durationNights: row["duration_nights"] ?? null,
     audience: row["audience"] ?? null,
     groupSizeMin: row["group_size_min"],
     groupSizeMax: row["group_size_max"],
@@ -175,7 +176,9 @@ const toOfferRow = (input: EditableOfferInput) => ({
   location: input.location,
   start_date: input.startDate,
   end_date: input.endDate,
-  duration_days: input.durationDays,
+  duration_days:
+    (input.offerKind ?? "trip") === "trip" ? input.durationNights! + 1 : input.durationDays,
+  duration_nights: (input.offerKind ?? "trip") === "trip" ? input.durationNights : null,
   audience: input.audience?.trim() || null,
   group_size_min: input.groupSizeMin,
   group_size_max: input.groupSizeMax,

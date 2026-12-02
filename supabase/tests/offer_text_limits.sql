@@ -31,8 +31,8 @@ select ok(public.is_valid_offer_sections(jsonb_set(content,path,to_jsonb(repeat(
  ok(not public.is_valid_offer_sections(jsonb_set(content,path,to_jsonb(repeat('a',5001))),'trip',false),name || ' rejects 5001 in draft') from text_section_fixtures;
 
 -- Exercise column checks, hero publication and paragraph compatibility through real writes.
-insert into public.offers(id,slug,activity,title,subtitle,short_description,location,duration_days,price_from,booking_url,status,description)
-values ('91000000-0000-4000-8000-000000000001','qa-text-limits','snow','a','b','c','d',7,100,'https://example.test','draft',
+insert into public.offers(id,slug,activity,title,subtitle,short_description,location,duration_days,duration_nights,price_from,booking_url,status,description)
+values ('91000000-0000-4000-8000-000000000001','qa-text-limits','snow','a','b','c','d',7,6,100,'https://example.test','draft',
 '{"paragraphs":["a"],"highlights":["a"],"included":["a"],"excluded":["a"],"schedule":[{"day":"a","text":"a"}]}');
 select throws_ok($$update public.offers set title=E' \t' where id='91000000-0000-4000-8000-000000000001'$$,'23514',null,'required offer text rejects whitespace');
 select throws_ok($$update public.offers set description=jsonb_set(description,'{paragraphs}',jsonb_build_array(repeat('a',5001))) where id='91000000-0000-4000-8000-000000000001'$$,'23514','Opis przekracza dopuszczalną długość.','new overlong paragraph rejected');
@@ -48,8 +48,8 @@ update public.offers set status='draft' where id='91000000-0000-4000-8000-000000
 select throws_ok(format('update public.offers set description=(description - array[''accommodation'',''resort'',''training'',''transport'',''insurance'']) || %L::jsonb where id=%L',jsonb_set(content,path,to_jsonb(repeat('a',5001))), '91000000-0000-4000-8000-000000000001'),'23514','Nieprawidłowa struktura sekcji oferty.',name || ' rejects 5001 on draft write') from text_section_fixtures;
 update public.offers set description=description - array['accommodation','resort','training','transport','insurance'],status='published' where id='91000000-0000-4000-8000-000000000001';
 
-insert into public.offers(id,slug,offer_kind,activity,title,subtitle,short_description,location,duration_days,price_from,booking_url,status,description)
-values ('91000000-0000-4000-8000-000000000003','qa-camp-text','day_camp','snow','a','b','c','d',5,100,'https://example.test','draft',
+insert into public.offers(id,slug,offer_kind,activity,title,subtitle,short_description,location,duration_days,duration_nights,price_from,booking_url,status,description)
+values ('91000000-0000-4000-8000-000000000003','qa-camp-text','day_camp','snow','a','b','c','d',5,null,100,'https://example.test','draft',
 '{"paragraphs":["a"],"highlights":["a"],"included":["a"],"excluded":["a"],"dayProgram":[{"time":"09:00","text":"a"}],"venueDescription":"a","parentInfo":{"ageRange":"a","supervision":"a","safety":"a","transport":"a","meals":"a"},"terms":[{"label":"a","startDate":"2027-02-01","endDate":"2027-02-05","bookingUrl":"https://example.test","priceOptions":[{"label":"a","price":100}]}]}');
 insert into storage.objects(bucket_id,name) values ('offer-images','offers/91000000-0000-4000-8000-000000000003/91000000-0000-4000-8000-000000000004.webp');
 insert into public.offer_images(offer_id,storage_path,alt_text,category,position) values ('91000000-0000-4000-8000-000000000003','offers/91000000-0000-4000-8000-000000000003/91000000-0000-4000-8000-000000000004.webp','a','gallery',0);
