@@ -85,7 +85,7 @@ function HomePage() {
               Dobre rzeczy dzieją się poza codziennym planem
             </h1>
             <p className="mt-4 max-w-xl text-[0.9375rem] text-background text-shadow-md text-shadow-foreground/50 sm:text-lg lg:mt-5">
-              Żyjemy deską przez cały rok. Łączymy ludzi, sport i dobrą energię — na wyjazdach,
+              Żyjemy deską przez cały rok. Łączymy ludzi, sport i dobrą energię na wyjazdach,
               eventach i podczas aktywności dla dzieci.
             </p>
             <Button asChild size="lg" className="mt-5 rounded-full shadow-warm lg:mt-8">
