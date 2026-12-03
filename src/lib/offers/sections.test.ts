@@ -13,6 +13,7 @@ describe("offer sections and term transport", () => {
       "Zakwaterowanie",
       "Resort",
       "Szkolenia",
+      "Sprzęt",
       "Transport",
       "Ubezpieczenie",
       "Galeria",

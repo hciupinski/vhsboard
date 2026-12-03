@@ -11,7 +11,7 @@ export function RentalSection({ standalone = false }: { standalone?: boolean }) 
   const { data: document } = useQuery({
     queryKey: ["public", "rental-document"],
     queryFn: getRentalDocument,
-    enabled: typeof window !== "undefined",
+    enabled: standalone && typeof window !== "undefined",
     retry: false,
     refetchInterval: 30 * 60 * 1000,
     refetchOnWindowFocus: true,
@@ -70,22 +70,33 @@ export function RentalSection({ standalone = false }: { standalone?: boolean }) 
             freestyle i freeride. Sprawdź dostępne modele, długości desek i ceny wynajmu. Pomożemy
             wybrać deskę dopasowaną do Ciebie.
           </p>
-          <p className={`mt-6 ${standalone ? "" : "text-lg text-start"}`}>
-            <a
-              className="font-semibold text-primary underline underline-offset-4 hover:text-interaction"
-              href="/kontakt"
-            >
-              Skontaktuj się z nami
-            </a>
-            , aby zapytać o sprzęt.
-          </p>
-          {document ? (
+          {standalone ? (
+            <p className="mt-6">
+              <a
+                className="font-semibold text-primary underline underline-offset-4 hover:text-interaction"
+                href="/kontakt"
+              >
+                Skontaktuj się z nami
+              </a>
+              , aby zapytać o sprzęt.
+            </p>
+          ) : null}
+          {standalone ? (
+            document ? (
+              <Button asChild size="lg" className="mt-8 rounded-full">
+                <a href={document.signedUrl} target="_blank" rel="noopener noreferrer">
+                  Zobacz ofertę i cennik <ArrowUpRight aria-hidden="true" />
+                </a>
+              </Button>
+            ) : null
+          ) : (
             <Button asChild size="lg" className="mt-8 rounded-full">
-              <a href={document.signedUrl} target="_blank" rel="noopener noreferrer">
-                Zobacz ofertę i cennik <ArrowUpRight aria-hidden="true" />
+              <a href="/wypozyczalnia/" target="_blank" rel="noopener noreferrer">
+                Zobacz ofertę i cennik <ArrowUpRight aria-hidden="true" />{" "}
+                <span className="sr-only">(otwiera się w nowej karcie)</span>
               </a>
             </Button>
-          ) : null}
+          )}
         </div>
         {!standalone ? rentalFigure : null}
       </div>

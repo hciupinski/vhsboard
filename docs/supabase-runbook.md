@@ -170,7 +170,7 @@ plik; zmiana wskaźnika wymaga administratora.
 Przy zastępowaniu frontend najpierw wysyła nowy plik, potem RPC
 `replace_portal_rental_document` pod blokadą wiersza zamienia ścieżkę i zwraca
 poprzednią do sprzątania. Usunięcie ustawia ścieżkę na `null`. Brak dokumentu
-lub błąd pierwszego odczytu pozostawia sekcję wypożyczalni bez publicznego CTA.
+lub błąd pierwszego odczytu pozostawia stronę wypożyczalni bez przycisku do PDF.
 Błąd odświeżenia nie usuwa dokumentu już dostępnego w cache. Podpisany URL jest
 ważny godzinę. Otwarta strona odpytuje co 30 minut, a powrót do karty odświeża
 dane, gdy Query uznaje je za nieświeże. Błędy sprzątania są logowane jako
