@@ -52,6 +52,7 @@ export function OfferDetailSections({
   const sections = getOfferSections(offer);
   const camp = offer.offerKind === "day_camp" ? offer.content : null;
   const bookingCardRef = useRef<HTMLElement>(null);
+  const singleTerm = camp?.terms.length === 1 ? camp.terms[0] : undefined;
   const render = (section: OfferSection) => {
     const { id, label, editorTab } = section;
     if (editorTab === "photos")
@@ -147,7 +148,20 @@ export function OfferDetailSections({
           {content.priceNote ? (
             <p className={`mt-4 text-xs ${descriptionClassName}`}>{content.priceNote}</p>
           ) : null}
-          {camp?.terms.length ? (
+          {singleTerm ? (
+            <div className="mt-6 space-y-3">
+              {singleTerm.priceOptions.map((option, index) => (
+                <div key={index}>
+                  <p>{option.label}</p>
+                  <p className="font-display text-2xl text-primary">
+                    {new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" }).format(
+                      option.price,
+                    )}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : camp && camp.terms.length > 1 ? (
             <section id="turnusy" tabIndex={-1} className="mt-8">
               <h3 className="text-2xl">Turnusy i ceny</h3>
               <div className="mt-4 grid gap-5 md:grid-cols-2">
@@ -428,8 +442,8 @@ export function OfferDetailSections({
         )}
       <FloatingBookingCta
         cardRef={bookingCardRef}
-        href={camp?.terms.length ? "#turnusy" : offer.bookingUrl}
-        label="Przejdź do zapisów"
+        href={singleTerm?.bookingUrl ?? (camp?.terms.length ? "#turnusy" : offer.bookingUrl)}
+        label={singleTerm ? "Zapisz się" : "Przejdź do zapisów"}
         disabled={!hasFutureBooking(offer, getTodayInWarsaw())}
       />
     </>

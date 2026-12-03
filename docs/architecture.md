@@ -6,7 +6,10 @@ VHSBOARD is a Polish marketing site for surfing and snowboarding trips, events,
 and children's sports camps. The small administrator CMS manages offers, offer
 photographs, contact PDFs, the rental document, and the global theme. Every published offer
 links to the external HTTPS booking service selected in the CMS. Use
-“Adres zapisów” for a trip or for each individual camp term. Reservations, payments,
+“Adres zapisów” for a trip or for each individual camp term. A single camp term
+links directly to its booking address and displays all its price options in the
+price section; multiple terms retain their separate registration cards. Registration
+closes on the term start date in the Warsaw time zone. Reservations, payments,
 availability, participant management, and public accounts are outside this app.
 
 ## Current implementation

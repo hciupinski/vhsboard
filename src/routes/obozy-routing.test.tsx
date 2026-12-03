@@ -79,9 +79,9 @@ describe("day-camp route nesting", () => {
 
     expect(await screen.findByRole("heading", { name: "Wakeboardowe obozy" })).toBeInTheDocument();
     expect(screen.getByText("Twój obóz")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Przejdź do zapisów" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "Zapisz się" })[0]).toHaveAttribute(
       "href",
-      "#turnusy",
+      "https://zapisy.example/wakeboard-2026",
     );
     expect(screen.getByRole("heading", { name: "Plan dnia" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Obozy aktywnie" })).not.toBeInTheDocument();
