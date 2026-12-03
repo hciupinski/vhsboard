@@ -140,7 +140,7 @@ export const aboutUsFaqItems: readonly FaqItem[] = [
   {
     question: "Jakie wyjazdy organizujemy?",
     answer:
-      "Organizujemy wyjazdy snowboardowe i narciarskie, surf campy oraz obozy sportowe dla dzieci i młodzieży. W naszej ofercie znajdziesz zarówno dłuższe wyjazdy, jak i krótkie wypady - w Polskę i za granicę. Aktualne kierunki i terminy sprawdzisz w zakładkach „Wyjazdy” oraz „Obozy”.",
+      "Organizujemy wyjazdy snowboardowe i narciarskie, surf campy oraz obozy sportowe dla dzieci i młodzieży. W naszej ofercie znajdziesz zarówno dłuższe wyjazdy, jak i krótkie wypady - w Polskę i za granicę. Aktualne kierunki i terminy sprawdzisz w zakładkach Wyjazdy oraz Obozy.",
     links: [
       { text: "Wyjazdy", href: "/wyjazdy" },
       { text: "Obozy", href: "/obozy" },
