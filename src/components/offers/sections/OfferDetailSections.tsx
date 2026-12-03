@@ -3,7 +3,7 @@ import { BookingButton } from "@/components/offers/BookingButton";
 import { getTodayInWarsaw } from "@/lib/offers/home-offers";
 import { hasFutureBooking } from "@/lib/offers/offer-timing";
 import { useRef, type ReactNode } from "react";
-import { Check, X } from "lucide-react";
+import { Bus, Car, Check, Plane, TrainFront, X, Route } from "lucide-react";
 import { OfferGallery } from "@/components/offers/OfferGallery";
 import { OfferHighlights } from "./OfferHighlights";
 import { OfferStoryImages } from "./OfferStoryImages";
@@ -15,11 +15,20 @@ import {
   hasOrganizedTransport,
   sectionIsEnabled,
   transportLabels,
+  type TransportType,
   type ExtraPrice,
 } from "@/lib/offers/content-v2";
-import { formatTripDates } from "@/lib/offers/formatters";
+import { formatPriceFrom, formatTripDates } from "@/lib/offers/formatters";
 
 const descriptionClassName = "whitespace-pre-line break-words text-start text-muted-foreground";
+const transportIcons: Record<TransportType, typeof Car> = {
+  own: Car,
+  vhs_bus: Bus,
+  coach: Bus,
+  plane: Plane,
+  train: TrainFront,
+  other: Route,
+};
 
 function Price({ value }: { value: ExtraPrice }) {
   return (
@@ -28,6 +37,27 @@ function Price({ value }: { value: ExtraPrice }) {
         ? "W cenie wyjazdu"
         : `${value.from ? "od " : ""}${new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" }).format(value.amount)}${value.unit ? ` / ${value.unit}` : ""}`}
     </p>
+  );
+}
+function PriceItems({ items }: { items: NonNullable<PublicOffer["content"]["mandatoryCosts"]> }) {
+  return (
+    <ul className="mt-3 divide-y">
+      {items.map((item, index) => (
+        <li key={index} className="flex flex-wrap justify-between gap-2 py-3">
+          <div>
+            <p className="font-semibold">{item.name}</p>
+            {item.description && (
+              <p className="whitespace-pre-line text-muted-foreground">{item.description}</p>
+            )}
+          </div>
+          <p className="font-semibold text-primary">
+            {new Intl.NumberFormat("pl-PL", { style: "currency", currency: item.currency }).format(
+              item.amount,
+            )}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 function Copy({ children }: { children: string }) {
@@ -118,6 +148,12 @@ export function OfferDetailSections({
     if (editorTab === "inout")
       body = (
         <>
+          <p className="mt-4 text-lg">
+            Cena od osoby:{" "}
+            <strong className="font-display text-2xl text-primary">
+              {formatPriceFrom(offer.priceFrom, offer.currency)}
+            </strong>
+          </p>
           <div className="mt-4 grid gap-6 sm:grid-cols-2">
             {[
               { title: "W cenie", items: content.included, included: true },
@@ -127,7 +163,7 @@ export function OfferDetailSections({
                 <h3 className="text-2xl">{title}</h3>
                 <ul className="mt-3 space-y-3">
                   {items.map((item, i) => (
-                    <li key={i} className="flex gap-3 text-sm text-muted-foreground">
+                    <li key={i} className="flex gap-3 text-base text-muted-foreground">
                       <span
                         aria-hidden="true"
                         className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${
@@ -145,8 +181,32 @@ export function OfferDetailSections({
               </div>
             ))}
           </div>
+          {(
+            [
+              ["Obowiązkowe dopłaty", content.mandatoryCosts],
+              ["Kaucje zwrotne", content.refundableDeposits],
+              ["Opcje dodatkowe", content.optionalCosts],
+            ] as const
+          ).map(([title, items]) =>
+            items?.length ? (
+              <section key={title} className="mt-6 rounded-2xl border bg-card p-5">
+                {title === "Opcje dodatkowe" ? (
+                  <details className="sm:hidden">
+                    <summary className="cursor-pointer font-display text-2xl">{title}</summary>
+                    <PriceItems items={items} />
+                  </details>
+                ) : (
+                  <h3 className="text-2xl">{title}</h3>
+                )}
+                <div className={title === "Opcje dodatkowe" ? "hidden sm:block" : ""}>
+                  {title === "Opcje dodatkowe" ? <h3 className="text-2xl">{title}</h3> : null}
+                  <PriceItems items={items} />
+                </div>
+              </section>
+            ) : null,
+          )}
           {content.priceNote ? (
-            <p className={`mt-4 text-xs ${descriptionClassName}`}>{content.priceNote}</p>
+            <p className={`mt-4 text-base ${descriptionClassName}`}>{content.priceNote}</p>
           ) : null}
           {singleTerm ? (
             <div className="mt-6 space-y-3">
@@ -204,7 +264,44 @@ export function OfferDetailSections({
       body = (
         <>
           <Copy>{content.accommodation.description}</Copy>
-          <OfferGallery images={offer.accommodationImages} swipeOnMobile />
+          {content.accommodation.houses?.length ? (
+            <>
+              {content.accommodation.houses.map((house) => (
+                <article key={house.id} className="mt-8">
+                  <h3 className="text-2xl">{house.name}</h3>
+                  <Copy>{house.description}</Copy>
+                  <OfferGallery
+                    images={house.imageIds.flatMap((id) =>
+                      offer.accommodationImages.filter((image) => image.id === id),
+                    )}
+                    swipeOnMobile
+                  />
+                </article>
+              ))}
+              {content.accommodation.surcharges?.length ? (
+                <section
+                  aria-label="Dopłaty do zakwaterowania"
+                  className="mt-8 rounded-2xl border bg-card p-6"
+                >
+                  <h3 className="text-2xl">Dopłaty do zakwaterowania</h3>
+                  {content.accommodation.surcharges.map((item) => (
+                    <div key={item.id} className="mt-4 border-t pt-4">
+                      <h4 className="font-semibold">
+                        {
+                          content.accommodation!.houses!.find((house) => house.id === item.houseId)
+                            ?.name
+                        }
+                      </h4>
+                      <Copy>{item.description}</Copy>
+                      <Copy>{item.condition}</Copy>
+                    </div>
+                  ))}
+                </section>
+              ) : null}
+            </>
+          ) : (
+            <OfferGallery images={offer.accommodationImages} swipeOnMobile />
+          )}
         </>
       );
     if (editorTab === "resort" && content.resort)
@@ -277,9 +374,6 @@ export function OfferDetailSections({
     if (editorTab === "equipment") body = <OfferEquipmentSection />;
     if (editorTab === "transport" && content.transport) {
       const transport = content.transport;
-      const modeLabels = getTransportTypes(transport).map((type) =>
-        type === "other" ? transport.customType || transportLabels.other : transportLabels[type],
-      );
       const date = (value: string) =>
         /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
           ? new Intl.DateTimeFormat("pl-PL", { timeZone: "UTC", dateStyle: "long" }).format(
@@ -288,8 +382,27 @@ export function OfferDetailSections({
           : "Do uzupełnienia";
       body = (
         <>
-          <p className="mt-4 font-semibold">{modeLabels.join(" · ")}</p>
-          <Copy>{transport.description}</Copy>
+          {transport.description ? <Copy>{transport.description}</Copy> : null}
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {getTransportTypes(transport).map((type) => {
+              const Icon = transportIcons[type];
+              const description = transport.modeDescriptions?.[type];
+              return (
+                <article
+                  key={type}
+                  className="min-w-0 rounded-2xl border border-border bg-card p-5"
+                >
+                  <Icon aria-hidden="true" className="size-6 text-primary" />
+                  <h3 className="mt-3 text-2xl">
+                    {type === "other"
+                      ? transport.customType || transportLabels.other
+                      : transportLabels[type]}
+                  </h3>
+                  {description ? <Copy>{description}</Copy> : null}
+                </article>
+              );
+            })}
+          </div>
           {hasOrganizedTransport(transport) ? (
             <div className="mt-6 grid gap-5 md:grid-cols-2">
               {transport.journeys.map((journey, i) => (

@@ -158,6 +158,21 @@ Migracja `20261104170000_add_resort_gallery_and_rental_pdf.sql` dodaje kategori�
 kolejność i nie zastępują `resort_map`, hero ani galerii zakwaterowania.
 Po zmianach sprawdź osobno te galerie i mapę, także w ofercie z wyłączoną sekcją.
 
+## Obiekty zakwaterowania
+
+Migracja `20261204120000_offer_accommodation_houses.sql` rozszerza strukturę
+zakwaterowania w treści oferty. Zastosuj ją przed wdrożeniem CMS obsługującego
+obiekty. Stare oferty zachowują wspólny opis i galerię; pusta lista obiektów
+również używa tego widoku. Włączony obiekt musi mieć nazwę, opis i co najmniej
+jedno zdjęcie przy publikacji. Dopłaty opisowe wskazują obiekt i warunek.
+
+Zdjęcia są dodawane do istniejącej galerii zakwaterowania, a następnie przypisywane
+do obiektów. Nie można usunąć przypisanego zdjęcia: najpierw usuń przypisanie i
+zapisz ofertę. Opublikowana oferta z włączonym zakwaterowaniem wymaga co najmniej
+jednego zdjęcia; wyłączenie zachowuje treść i przypisania. Starszy CMS nie może
+nadpisać nowej struktury. Test `supabase/tests/offer_accommodation_houses.sql`
+uruchamiaj na lokalnej lub jednorazowej bazie wraz z testami bezpieczeństwa CMS.
+
 ## PDF wypożyczalni
 
 Ta sama migracja tworzy singleton `portal_rental_document` (`id = 1`), osobny
@@ -273,6 +288,11 @@ można wyczyścić w panelu. Zapis, który usuwa klucz `priceNote` albo zastępu
 zapisaną tablicę opcji starszym formatem, otrzyma komunikat o odświeżeniu CMS.
 Karty szkolenia są opcjonalne. Usuń rozpoczętą, pustą kartę i zapisz szkic,
 jeśli chcesz opublikować tylko wstęp.
+
+Migracja `20261203130000_transport_mode_descriptions.sql` dopuszcza opcjonalne
+opisy poszczególnych rodzajów transportu i chroni je przed usunięciem przez
+starszy CMS. Zastosuj ją przed wdrożeniem frontendu zapisującego te opisy.
+Do publikacji wymagany jest opis wspólny lub osobny opis każdej wybranej opcji.
 
 Po zapisaniu nowych opcji transportu, zdjęć szkoleniowych lub publikacji
 szkoleń bez kart starszy frontend może odrzucić publiczny odczyt tych ofert.

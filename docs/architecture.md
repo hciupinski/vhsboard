@@ -120,7 +120,14 @@ readiness independently of saved text. Publication and edits to published
 offers require current media checks and Supabase still enforces readiness at
 write time. Withdrawing publication changes status without saving form edits.
 The accommodation switch controls the CMS uploader and public section while
-preserving existing images.
+preserving existing content and images. Accommodation can use the legacy shared
+description and gallery or an ordered list of named properties with descriptions,
+image IDs and separate descriptive surcharges linked to a property. A published
+property requires at least one assigned accommodation image. Removing the last
+property returns to the shared gallery; the structured format marker remains to
+protect against older editors. The CMS uploads photos to the existing accommodation
+gallery before assigning them to properties. Removing a property also removes its
+linked surcharge entries, while its uploaded photos remain in the gallery.
 Keep v2 normalization and legacy compatibility at the shared form/data boundaries.
 The price note is optional public copy beneath the included and excluded lists.
 An enabled Training section can publish with an introduction alone. Transport
@@ -312,7 +319,11 @@ Gallery categories remain separate: `gallery` supplies hero candidates and the
 main gallery, `accommodation` supplies accommodation photos, `resort_gallery`
 supplies resort photos, and `resort_map` supplies the single trail map. Each
 gallery has independent ordering; accommodation and resort photos use the shared
-gallery's horizontal mobile layout. Story photos are selected from the main
+gallery's horizontal mobile layout. Property image order follows its saved ID list;
+image IDs must refer to the same offer's accommodation images and cannot be shared
+between properties. Database guards serialize image deletion against offer edits,
+protect referenced photos and the last photo of published accommodation, and reject
+older editor writes that would remove structured data. Story photos are selected from the main
 gallery with `show_in_story`, not uploaded to a separate category. The database
 limits selection to three per offer under an offer-row lock; their gallery order
 determines display order. Before the story-image migration, reads retry without
@@ -325,8 +336,11 @@ publication completeness checks. Drafts may contain incomplete new sections;
 published offers require complete enabled sections in both frontend and SQL.
 Storage metadata, safe links, structural limits and price bounds remain validated.
 
-Camp terms gain stable UUIDs on first edit. Transport has shared mode/copy and a
-journey per term UUID; reordering or renaming never changes the assignment. Deleting
+Camp terms gain stable UUIDs on first edit. Transport supports a shared description
+and optional descriptions of up to 500 UTF-16 code units per selected mode. A
+published transport section needs shared copy or a description for every selected
+mode. Existing shared descriptions remain visible once, above the mode cards.
+Organized transport has a journey per term UUID; reordering or renaming never changes the assignment. Deleting
 a term removes its journey from the next saved payload. Own travel requires no
 invented dates. The old parent transport paragraph stays editable and visible in
 About until the new Transport section is enabled, avoiding silent loss or duplicate
@@ -340,3 +354,5 @@ atomically replaces metadata after upload; the old object is cleaned only after
 success and reference checks. Failed cleanup exposes a safe retry. An uncertain
 RPC response must never cause deletion of a referenced new map. Normal private
 Storage, signed URL TTL and RLS boundaries apply.
+
+Oferty mogą zawierać uporządkowane pozycje obowiązkowych dopłat, opcji dodatkowych i zwrotnych kaucji. Każda pozycja ma nazwę, opis, kwotę i walutę PLN albo EUR; ujemne kwoty są dostępne tylko w opcjach dodatkowych. Historyczna lista „Poza ceną” pozostaje niezależna.

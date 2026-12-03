@@ -388,6 +388,23 @@ export const deleteOfferImage = async (imageId: string): Promise<void> => {
 
   const { error: deleteError } = await supabase.from("offer_images").delete().eq("id", image.id);
   if (deleteError) {
+    if (
+      deleteError.code === "23514" &&
+      deleteError.message === "Najpierw usuń zdjęcie z obiektu zakwaterowania."
+    ) {
+      throw new ImageRepositoryError(
+        "Najpierw usuń zdjęcie z obiektu zakwaterowania i zapisz ofertę.",
+      );
+    }
+    if (
+      deleteError.code === "23514" &&
+      deleteError.message ===
+        "Opublikowana oferta z zakwaterowaniem wymaga co najmniej jednego zdjęcia."
+    ) {
+      throw new ImageRepositoryError(
+        "Opublikowana oferta wymaga co najmniej jednego zdjęcia zakwaterowania.",
+      );
+    }
     throw new ImageRepositoryError("Nie udało się usunąć obrazu z galerii.", {
       cause: deleteError,
     });

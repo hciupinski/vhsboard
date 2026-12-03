@@ -669,6 +669,25 @@ describe("OfferEditorForm", () => {
     expect(next.content.transport).not.toHaveProperty("type");
   });
 
+  it("edits descriptions for selected transport options separately", async () => {
+    const user = userEvent.setup();
+    const transport = { enabled: true, types: ["own" as const], description: "", journeys: [] };
+    const value = { ...completeInput, content: { ...completeInput.content, transport } };
+    const onChange = vi.fn();
+    render(<OfferEditorForm value={value} errors={{}} disabled={false} onChange={onChange} />);
+    await user.click(screen.getByRole("tab", { name: "Transport" }));
+    fireEvent.change(screen.getByLabelText("Transport → Dojazd własny"), {
+      target: { value: "Przyjazd autem" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({
+          transport: expect.objectContaining({ modeDescriptions: { own: "Przyjazd autem" } }),
+        }),
+      }),
+    );
+  });
+
   it("retains transport text after disabling and reopening its optional section", async () => {
     const user = userEvent.setup();
     function Editor() {
@@ -1167,4 +1186,45 @@ describe("OfferEditorForm", () => {
       screen.getByText(`${completeInput.shortDescription.length}/500 znaków`),
     ).toBeInTheDocument();
   });
+});
+
+describe("structured prices in CMS", () => {
+  it.each(["trip", "day_camp"] as const)(
+    "edits and restores ordered %s price items",
+    async (kind) => {
+      const user = userEvent.setup();
+      let saved = kind === "trip" ? completeInput : dayCampInput;
+      function Editor() {
+        const [value, setValue] = useState(saved);
+        return (
+          <OfferEditorForm
+            value={value}
+            errors={{}}
+            disabled={false}
+            onChange={(next) => {
+              saved = next;
+              setValue(next);
+            }}
+          />
+        );
+      }
+      const view = render(<Editor />);
+      await user.click(screen.getByRole("tab", { name: "Cena" }));
+      await user.click(screen.getByRole("button", { name: "Dodaj: Opcje dodatkowe i rabaty" }));
+      await user.type(screen.getByLabelText("Nazwa 1"), "Rabat");
+      await user.clear(screen.getByLabelText("Kwota 1"));
+      await user.type(screen.getByLabelText("Kwota 1"), "-50");
+      await user.selectOptions(screen.getByLabelText("Waluta 1"), "EUR");
+      expect(saved.content.optionalCosts).toEqual([
+        { name: "Rabat", description: "", amount: -50, currency: "EUR" },
+      ]);
+      saved = JSON.parse(JSON.stringify(saved)) as EditableOfferInput;
+      view.unmount();
+      render(<Editor />);
+      await user.click(screen.getByRole("tab", { name: "Cena" }));
+      expect(screen.getByLabelText("Nazwa 1")).toHaveValue("Rabat");
+      expect(screen.getByLabelText("Kwota 1")).toHaveValue(-50);
+      expect(screen.getByLabelText("Waluta 1")).toHaveValue("EUR");
+    },
+  );
 });

@@ -476,6 +476,7 @@ function OfferEditorContent() {
               </p>
             )
           }
+          offerId={persistedOffer?.id}
           accommodationImageManager={
             persistedOffer ? (
               <OfferImageManager

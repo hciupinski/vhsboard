@@ -9,6 +9,8 @@ import { checkSeoBuild } from "./check-seo-build";
 const directories: string[] = [];
 const siteUrl = "https://vhsboard.pages.dev";
 const staticPaths = ["/", "/o-nas", "/wyjazdy", "/eventy", "/obozy", "/kontakt", "/wypozyczalnia"];
+const verificationTag =
+  '<meta name="facebook-domain-verification" content="rq18uq7mc0652t9yyr7x1ser66d07c">';
 
 const outputFile = (outputDirectory: string, path: string) =>
   path === "/" ? join(outputDirectory, "index.html") : join(outputDirectory, path, "index.html");
@@ -30,6 +32,7 @@ const socialTags = (path: string) => {
 };
 const html = (path: string, body = "Pełna treść strony.") => `<!doctype html>
 <html lang="pl"><head>
+  ${path === "/" ? verificationTag : ""}
   <title>Strona ${path}</title>
 ${socialTags(path)}
   <meta property="og:url" content="${siteUrl}${path === "/" ? path : `${path}/`}">
@@ -87,6 +90,21 @@ afterEach(async () => {
 });
 
 describe("checkSeoBuild", () => {
+  it.each([
+    ["missing", ""],
+    ["wrong value", verificationTag.replace("rq18uq7mc0652t9yyr7x1ser66d07c", "wrong")],
+    ["duplicate", `${verificationTag}${verificationTag}`],
+    ["outside head", `</head>${verificationTag}<head>`],
+  ])("rejects %s Facebook domain verification", async (_condition, replacement) => {
+    const outputDirectory = await createOutput();
+    await writeFile(
+      outputFile(outputDirectory, "/"),
+      html("/").replace(verificationTag, replacement),
+    );
+    await expect(checkSeoBuild({ outputDirectory, siteUrl, indexing: false })).rejects.toThrow(
+      "facebook-domain-verification",
+    );
+  });
   it.each([true, false])("checks the public shell against indexing=%s", async (indexing) => {
     const outputDirectory = await createOutput(indexing);
     await expect(checkSeoBuild({ outputDirectory, siteUrl, indexing })).resolves.toBeUndefined();

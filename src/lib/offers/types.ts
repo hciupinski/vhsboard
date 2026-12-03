@@ -13,6 +13,9 @@ export type OfferImageCategory =
 export type AccommodationContent = {
   description: string;
   enabled?: boolean | undefined;
+  houses?: Array<{ id: string; name: string; description: string; imageIds: string[] }> | undefined;
+  surcharges?:
+    Array<{ id: string; houseId: string; description: string; condition: string }> | undefined;
 };
 
 export type OfferImage = {
