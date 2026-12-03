@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { listPublicContactDocuments } from "@/lib/documents/repository";
@@ -10,15 +11,71 @@ export function ContactDocuments() {
     queryFn: listPublicContactDocuments,
   });
 
+  const cancelledAlignment = useRef(false);
+  const aligned = useRef(false);
+
+  useEffect(() => {
+    const cancel = (event: Event) => {
+      const target = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (
+        target instanceof HTMLAnchorElement &&
+        target.pathname === "/kontakt" &&
+        target.hash === "#dokumenty"
+      ) {
+        cancelledAlignment.current = false;
+        return;
+      }
+      if (window.location.hash !== "#dokumenty" || event.type === "pointerdown") return;
+      if (
+        event instanceof KeyboardEvent &&
+        !["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)
+      )
+        return;
+      cancelledAlignment.current = true;
+    };
+    const events = ["touchstart", "wheel", "keydown", "pointerdown"] as const;
+    for (const event of events) window.addEventListener(event, cancel, { passive: true });
+    return () => {
+      for (const event of events) window.removeEventListener(event, cancel);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isPending || !data?.length || aligned.current || window.location.hash !== "#dokumenty")
+      return;
+    let disposed = false;
+    let frame = 0;
+    void (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      if (disposed || cancelledAlignment.current) return;
+      frame = window.requestAnimationFrame(() => {
+        if (disposed || cancelledAlignment.current || window.location.hash !== "#dokumenty") return;
+        document
+          .getElementById("dokumenty")
+          ?.scrollIntoView({ behavior: "instant", block: "start" });
+        aligned.current = true;
+      });
+    });
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [data, isPending]);
+
   if (isPending)
     return (
-      <p aria-live="polite" className="mt-10 text-sm text-muted-foreground">
-        Ładowanie dokumentów…
-      </p>
+      <div id="dokumenty" className="contact-documents-anchor">
+        <p aria-live="polite" className="mt-10 text-sm text-muted-foreground">
+          Ładowanie dokumentów…
+        </p>
+      </div>
     );
   if (isError)
     return (
-      <div role="alert" className="mt-10 rounded-2xl border border-border p-5">
+      <div
+        id="dokumenty"
+        role="alert"
+        className="contact-documents-anchor mt-10 rounded-2xl border border-border p-5"
+      >
         <p className="text-sm text-muted-foreground">Nie udało się pobrać dokumentów.</p>
         <Button
           type="button"
@@ -31,12 +88,12 @@ export function ContactDocuments() {
         </Button>
       </div>
     );
-  if (!data?.length) return null;
+  if (!data?.length) return <div id="dokumenty" className="contact-documents-anchor" />;
 
   return (
     <section
       id="dokumenty"
-      className="mt-12 border-t-2 border-foreground pt-6"
+      className="contact-documents-anchor mt-12 border-t-2 border-foreground pt-6"
       aria-labelledby="contact-documents-heading"
     >
       <h2 id="contact-documents-heading" className="text-2xl">
