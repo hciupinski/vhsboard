@@ -200,7 +200,44 @@ export function OfferDetailSections({
       body = (
         <>
           <Copy>{content.accommodation.description}</Copy>
-          <OfferGallery images={offer.accommodationImages} swipeOnMobile />
+          {content.accommodation.houses?.length ? (
+            <>
+              {content.accommodation.houses.map((house) => (
+                <article key={house.id} className="mt-8">
+                  <h3 className="text-2xl">{house.name}</h3>
+                  <Copy>{house.description}</Copy>
+                  <OfferGallery
+                    images={house.imageIds.flatMap((id) =>
+                      offer.accommodationImages.filter((image) => image.id === id),
+                    )}
+                    swipeOnMobile
+                  />
+                </article>
+              ))}
+              {content.accommodation.surcharges?.length ? (
+                <section
+                  aria-label="Dopłaty do zakwaterowania"
+                  className="mt-8 rounded-2xl border bg-card p-6"
+                >
+                  <h3 className="text-2xl">Dopłaty do zakwaterowania</h3>
+                  {content.accommodation.surcharges.map((item) => (
+                    <div key={item.id} className="mt-4 border-t pt-4">
+                      <h4 className="font-semibold">
+                        {
+                          content.accommodation!.houses!.find((house) => house.id === item.houseId)
+                            ?.name
+                        }
+                      </h4>
+                      <Copy>{item.description}</Copy>
+                      <Copy>{item.condition}</Copy>
+                    </div>
+                  ))}
+                </section>
+              ) : null}
+            </>
+          ) : (
+            <OfferGallery images={offer.accommodationImages} swipeOnMobile />
+          )}
         </>
       );
     if (editorTab === "resort" && content.resort)
