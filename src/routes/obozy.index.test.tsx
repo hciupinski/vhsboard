@@ -136,6 +136,16 @@ describe("camps list route", () => {
       ),
     ).toBeVisible();
   });
+  it("shows the camp video after the FAQ", async () => {
+    mockedListPublishedOffers.mockResolvedValue([]);
+    await renderCampsPage();
+    const faq = screen.getByRole("heading", { name: "Najczęściej zadawane pytania" });
+    const video = screen.getByTitle("Obozy VHSBOARD");
+    expect(faq.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(video).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/wff_iv8QJ4c");
+    expect(video).toHaveAttribute("loading", "lazy");
+    expect(video).toHaveClass("aspect-video", "w-full");
+  });
   it("shows parent-focused FAQ after the upcoming camp list", async () => {
     mockedListPublishedOffers.mockResolvedValue([publishedCamp]);
 
