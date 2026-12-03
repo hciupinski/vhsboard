@@ -156,7 +156,7 @@ describe("complete shared offer details", () => {
     const offer = sectionOffer();
     Object.assign(offer.content, { priceNote: "Dopłaty rozliczamy na miejscu." });
     render(<OfferDetailSections offer={offer} sidebar={null} />);
-    expect(screen.getByText("Dopłaty rozliczamy na miejscu.")).toHaveClass("text-xs");
+    expect(screen.getByText("Dopłaty rozliczamy na miejscu.")).toHaveClass("text-base");
     expect(screen.getByRole("region", { name: "Cena" })).toContainElement(
       screen.getByText("Dopłaty rozliczamy na miejscu."),
     );
@@ -227,5 +227,28 @@ describe("complete shared offer details", () => {
         expect(sections.some((s) => s.editorTab === key)).toBe(!!(mask & (1 << i))),
       );
     }
+  });
+});
+
+describe("structured price information", () => {
+  it.each(["trip", "day_camp"] as const)("shows the price and separates costs for %s", (kind) => {
+    const offer = sectionOffer(kind);
+    offer.content.mandatoryCosts = [
+      { name: "Opłata lokalna", description: "Na miejscu", amount: 25, currency: "EUR" },
+    ];
+    offer.content.optionalCosts = [
+      { name: "Rabat młodzieżowy", description: "Do 16 lat", amount: -100, currency: "PLN" },
+    ];
+    offer.content.refundableDeposits = [
+      { name: "Kaucja", description: "Zwracana", amount: 200, currency: "PLN" },
+    ];
+    render(<OfferDetailSections offer={offer} sidebar={null} />);
+    const section = screen.getByRole("region", { name: "Cena" });
+    expect(section).toHaveTextContent("Cena od osoby");
+    expect(screen.getByText("Opłata lokalna")).toBeVisible();
+    expect(screen.getByText("Kaucja")).toBeVisible();
+    expect(screen.getByText("Opcje dodatkowe", { selector: "summary" })).toBeInTheDocument();
+    expect(section).toHaveTextContent("Rabat młodzieżowy");
+    expect(screen.getByRole("heading", { name: "Poza ceną" })).toBeVisible();
   });
 });

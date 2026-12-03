@@ -63,6 +63,9 @@ export function getOfferSections(offer: PublicOffer): OfferSection[] {
         return (
           content.included.length > 0 ||
           content.excluded.length > 0 ||
+          !!content.mandatoryCosts?.length ||
+          !!content.optionalCosts?.length ||
+          !!content.refundableDeposits?.length ||
           !!content.priceNote ||
           !!content.showRentalLink ||
           ("terms" in content && content.terms.length > 0)

@@ -329,3 +329,13 @@ describe("v2 identity and publication validation", () => {
     ).toBe(true);
   });
 });
+
+describe("structured price items", () => {
+  it("accepts discounts only among optional items and preserves their order", () => {
+    const item = { name: "Zniżka", description: "Dla młodszych", amount: -100, currency: "EUR" };
+    expect(contentSectionsSchema.safeParse({ optionalCosts: [item] }).success).toBe(true);
+    expect(contentSectionsSchema.safeParse({ mandatoryCosts: [item] }).success).toBe(false);
+    expect(contentSectionsSchema.safeParse({ refundableDeposits: [item] }).success).toBe(false);
+    expect(contentSectionsSchema.parse({ optionalCosts: [item] }).optionalCosts).toEqual([item]);
+  });
+});

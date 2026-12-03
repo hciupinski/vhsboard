@@ -1,0 +1,12 @@
+begin;
+select plan(8);
+select ok(public.vhs_valid_price_items('{}'::jsonb), 'legacy content is valid');
+select ok(public.vhs_valid_price_items('{"optionalCosts":[{"name":"Rabat","description":"","amount":-100.50,"currency":"EUR"}]}'::jsonb), 'optional discount is valid');
+select ok(not public.vhs_valid_price_items('{"mandatoryCosts":[{"name":"Dopłata","description":"","amount":-1,"currency":"PLN"}]}'::jsonb), 'mandatory amount cannot be negative');
+select ok(not public.vhs_valid_price_items('{"refundableDeposits":[{"name":"Kaucja","description":"","amount":-1,"currency":"PLN"}]}'::jsonb), 'deposit cannot be negative');
+select ok(not public.vhs_valid_price_items('{"optionalCosts":[{"name":" ","description":"","amount":1,"currency":"PLN"}]}'::jsonb), 'name is required');
+select ok(not public.vhs_valid_price_items('{"optionalCosts":[{"name":"Opcja","description":"","amount":1.001,"currency":"PLN"}]}'::jsonb), 'amount has at most two decimals');
+select ok(not public.vhs_valid_price_items('{"optionalCosts":[{"name":"Opcja","description":"","amount":1,"currency":"USD"}]}'::jsonb), 'currency is constrained');
+select ok(not (public.vhs_content_base('{"optionalCosts":[],"excluded":["Dojazd"]}'::jsonb) ? 'optionalCosts'), 'legacy validator receives base content');
+select * from finish();
+rollback;
