@@ -142,6 +142,17 @@ export const checkSeoBuild = async ({
     await ensureFile(filename, `statycznego pliku dla ${path}`);
     const html = await readFile(filename, "utf8");
 
+    if (path === "/") {
+      const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1] ?? "";
+      const tags = (head.match(/<meta\b[^>]*>/gi) ?? []).filter((tag) =>
+        /\bname\s*=\s*["']facebook-domain-verification["']/i.test(tag),
+      );
+      const content = tags[0]?.match(/\bcontent\s*=\s*["']([^"']*)["']/i)?.[1];
+      if (tags.length !== 1 || content !== "rq18uq7mc0652t9yyr7x1ser66d07c") {
+        throw new Error(`${path}: nieprawidłowy facebook-domain-verification w head.`);
+      }
+    }
+
     if (!/<html\b[^>]*\blang=["']pl["']/i.test(html)) {
       throw new Error(`${path}: html musi mieć lang=pl.`);
     }
