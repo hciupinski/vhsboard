@@ -101,7 +101,22 @@ export const hasOrganizedTransport = (transport: Transport) =>
 
 export const PRICE_NOTE_MAX_LENGTH = OFFER_LONG_TEXT_MAX_LENGTH;
 
+const priceItem = (allowNegative: boolean) =>
+  z.object({
+    name: text(120).min(1, "Wpisz nazwę."),
+    description: text(OFFER_LONG_TEXT_MAX_LENGTH),
+    amount: z
+      .number()
+      .finite()
+      .min(allowNegative ? -500000 : 0)
+      .max(500000)
+      .multipleOf(0.01),
+    currency: z.enum(["PLN", "EUR"]),
+  });
 export const contentSectionsShape = {
+  mandatoryCosts: z.array(priceItem(false)).max(30).optional(),
+  optionalCosts: z.array(priceItem(true)).max(30).optional(),
+  refundableDeposits: z.array(priceItem(false)).max(30).optional(),
   schemaVersion: z.literal(2).optional(),
   priceNote: text(PRICE_NOTE_MAX_LENGTH).optional(),
   showRentalLink: z.boolean().optional(),

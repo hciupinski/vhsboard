@@ -340,3 +340,5 @@ atomically replaces metadata after upload; the old object is cleaned only after
 success and reference checks. Failed cleanup exposes a safe retry. An uncertain
 RPC response must never cause deletion of a referenced new map. Normal private
 Storage, signed URL TTL and RLS boundaries apply.
+
+Oferty mogą zawierać uporządkowane pozycje obowiązkowych dopłat, opcji dodatkowych i zwrotnych kaucji. Każda pozycja ma nazwę, opis, kwotę i walutę PLN albo EUR; ujemne kwoty są dostępne tylko w opcjach dodatkowych. Historyczna lista „Poza ceną” pozostaje niezależna.

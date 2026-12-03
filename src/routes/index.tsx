@@ -23,14 +23,22 @@ const eventy = getLocalImage("main/eventy-1.jpg");
 const trips = getLocalImage("main/wyjazdy.jpg");
 
 export const Route = createFileRoute("/")({
-  head: () =>
-    createPageMetadata({
+  head: () => {
+    const metadata = createPageMetadata({
       socialImage: SOCIAL_IMAGES.home,
       path: "/",
       title: "VHSBOARD — wyjazdy, eventy i obozy",
       description:
         "Wyjazdy surfowe i snowboardowe, obozy sportowe dla dzieci oraz eventy z torem skimboardowym organizowane przez VHSBOARD.",
-    }),
+    });
+    return {
+      ...metadata,
+      meta: [
+        ...metadata.meta,
+        { name: "facebook-domain-verification", content: "rq18uq7mc0652t9yyr7x1ser66d07c" },
+      ],
+    };
+  },
   component: HomePage,
 });
 
