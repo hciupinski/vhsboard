@@ -8,7 +8,6 @@ import { z } from "zod";
 import { MobileTripBookingCta } from "@/components/offers/MobileTripBookingCta";
 import { OfferFacts } from "@/components/offers/OfferFacts";
 import { TripSectionNavigation } from "@/components/offers/TripSectionNavigation";
-import { DeferredYouTubeEmbed } from "@/components/public/DeferredYouTubeEmbed";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { BookingButton } from "@/components/offers/BookingButton";
@@ -130,11 +129,6 @@ function DayCampDetail() {
               ) : null}
             </div>
           }
-        />
-        <DeferredYouTubeEmbed
-          className="mx-auto max-w-6xl px-5 py-12 sm:py-14"
-          title="Obozy VHSBOARD"
-          videoId="wff_iv8QJ4c"
         />
       </main>
       <PublicFooter />

@@ -165,6 +165,36 @@ function HalfDayCampsPage() {
           items={campFaqItems}
           description="Zebraliśmy odpowiedzi na najczęstsze pytania rodziców dotyczące naszych obozów i półkolonii – od zapisów i szkolenia po opiekę, sprzęt i organizację."
         />
+        <section
+          className="border-t border-border bg-secondary/55 py-12 sm:py-14"
+          aria-labelledby="camps-video-heading"
+        >
+          <div className="mx-auto max-w-6xl px-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+              VHSBOARD w ruchu
+            </p>
+            <h2
+              id="camps-video-heading"
+              className="mt-3 text-4xl leading-[0.95] uppercase sm:text-5xl"
+            >
+              ZOBACZ NASZE OBOZY
+            </h2>
+            <p className="mt-5 max-w-2xl lg:max-w-none text-lg leading-relaxed text-muted-foreground text-start">
+              Poznaj atmosferę obozów VHSBOARD — dużo ruchu, dobra zabawa i wspólna zajawka.
+            </p>
+            <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-foreground shadow-warm">
+              <iframe
+                className="aspect-video w-full"
+                src="https://www.youtube-nocookie.com/embed/wff_iv8QJ4c"
+                title="Obozy VHSBOARD"
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </section>
       </main>
       <PublicFooter />
     </div>
