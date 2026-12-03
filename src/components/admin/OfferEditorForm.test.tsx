@@ -96,9 +96,9 @@ describe("OfferEditorForm", () => {
         );
       }
       render(<Editor />);
-      await user.click(screen.getByRole("tab", { name: "Cena" }));
+      await user.click(screen.getByRole("tab", { name: "Sprzęt" }));
       const toggle = screen.getByRole("checkbox", {
-        name: "Pokaż link do wypożyczalni snowboardów",
+        name: "Pokaż sekcję Sprzęt",
       });
       expect(toggle).not.toBeChecked();
       await user.click(toggle);
@@ -802,6 +802,7 @@ describe("OfferEditorForm", () => {
       "Zakwaterowanie",
       "Resort",
       "Szkolenia",
+      "Sprzęt",
       "Transport",
       "Ubezpieczenie",
       "Galeria",
@@ -1100,6 +1101,7 @@ describe("OfferEditorForm", () => {
       "Zakwaterowanie",
       "Resort",
       "Szkolenia",
+      "Sprzęt",
       "Transport",
       "Ubezpieczenie",
       "Galeria",

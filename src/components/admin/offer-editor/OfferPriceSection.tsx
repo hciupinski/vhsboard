@@ -74,16 +74,6 @@ export function OfferPriceSection({ content, errors, disabled, onChange }: Commo
           Opcjonalny tekst widoczny pod listami „W cenie” i „Poza ceną” w publicznej ofercie.
         </p>
       </div>
-      <label className="mt-4 flex items-center gap-3 rounded-2xl border border-border/70 bg-background p-6">
-        <input
-          type="checkbox"
-          className="size-4 accent-primary"
-          checked={content.showRentalLink ?? false}
-          disabled={disabled}
-          onChange={(event) => onChange({ ...content, showRentalLink: event.target.checked })}
-        />
-        Pokaż link do wypożyczalni snowboardów
-      </label>
     </>
   );
 }
