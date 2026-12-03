@@ -257,7 +257,13 @@ export function OfferImageManager({
         }
         return;
       }
-      setError(imageActionError);
+      setError(
+        caught instanceof ImageRepositoryError &&
+          (caught.message.startsWith("Najpierw usuń zdjęcie z obiektu") ||
+            caught.message.startsWith("Opublikowana oferta wymaga co najmniej jednego zdjęcia"))
+          ? caught.message
+          : imageActionError,
+      );
       return;
     }
 

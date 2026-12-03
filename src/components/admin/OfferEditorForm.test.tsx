@@ -669,6 +669,25 @@ describe("OfferEditorForm", () => {
     expect(next.content.transport).not.toHaveProperty("type");
   });
 
+  it("edits descriptions for selected transport options separately", async () => {
+    const user = userEvent.setup();
+    const transport = { enabled: true, types: ["own" as const], description: "", journeys: [] };
+    const value = { ...completeInput, content: { ...completeInput.content, transport } };
+    const onChange = vi.fn();
+    render(<OfferEditorForm value={value} errors={{}} disabled={false} onChange={onChange} />);
+    await user.click(screen.getByRole("tab", { name: "Transport" }));
+    fireEvent.change(screen.getByLabelText("Transport → Dojazd własny"), {
+      target: { value: "Przyjazd autem" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({
+          transport: expect.objectContaining({ modeDescriptions: { own: "Przyjazd autem" } }),
+        }),
+      }),
+    );
+  });
+
   it("retains transport text after disabling and reopening its optional section", async () => {
     const user = userEvent.setup();
     function Editor() {

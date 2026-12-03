@@ -54,6 +54,7 @@ export const journeySchema = z.object({
 const legacyTransportType = z.enum(["coach", "plane", "train", "own", "other"]);
 const transportType = z.enum(["coach", "plane", "train", "own", "other", "vhs_bus"]);
 export type TransportType = z.infer<typeof transportType>;
+export const TRANSPORT_DESCRIPTION_MAX_LENGTH = 500;
 export const transportLabels: Record<TransportType, string> = {
   coach: "Autokar",
   plane: "Samolot",
@@ -73,6 +74,17 @@ const transportSchema = z
       .optional(),
     customType: text(120).optional(),
     description: text(OFFER_LONG_TEXT_MAX_LENGTH),
+    modeDescriptions: z
+      .object({
+        coach: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+        plane: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+        train: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+        own: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+        other: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+        vhs_bus: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+      })
+      .strict()
+      .optional(),
     journeys: z.array(journeySchema).max(2),
   })
   .refine((transport) => (transport.type === undefined) !== (transport.types === undefined), {
@@ -109,7 +121,32 @@ export const contentSectionsShape = {
   priceNote: text(PRICE_NOTE_MAX_LENGTH).optional(),
   showRentalLink: z.boolean().optional(),
   accommodation: z
-    .object({ enabled: z.boolean().optional(), description: text(OFFER_LONG_TEXT_MAX_LENGTH) })
+    .object({
+      enabled: z.boolean().optional(),
+      description: text(OFFER_LONG_TEXT_MAX_LENGTH),
+      houses: z
+        .array(
+          z.object({
+            id,
+            name: text(120),
+            description: text(OFFER_LONG_TEXT_MAX_LENGTH),
+            imageIds: z.array(id),
+          }),
+        )
+        .refine(uniqueIds, identityError)
+        .optional(),
+      surcharges: z
+        .array(
+          z.object({
+            id,
+            houseId: id,
+            description: text(OFFER_LONG_TEXT_MAX_LENGTH),
+            condition: text(OFFER_LONG_TEXT_MAX_LENGTH),
+          }),
+        )
+        .refine(uniqueIds, identityError)
+        .optional(),
+    })
     .optional(),
   resort: z
     .object({
@@ -252,12 +289,46 @@ export function getSectionIssues(input: unknown, kind: OfferKind = "trip"): z.Zo
     if (value.kind === "extra")
       required(value.unit, [...path, "unit"], "Wpisz jednostkę dopłaty, np. za osobę.");
   };
-  if (sectionIsEnabled(content.accommodation))
+  if (sectionIsEnabled(content.accommodation) && !content.accommodation?.houses?.length)
     required(
       content.accommodation!.description,
       ["accommodation", "description"],
       "Wpisz opis zakwaterowania.",
     );
+  if (sectionIsEnabled(content.accommodation) && content.accommodation?.houses) {
+    const accommodation = content.accommodation;
+    const houses = accommodation.houses!;
+    const imageIds = houses.flatMap((house) => house.imageIds);
+    if (new Set(imageIds).size !== imageIds.length)
+      error(["accommodation", "houses"], "Każde zdjęcie może należeć tylko do jednego obiektu.");
+    houses.forEach((house, index) => {
+      if (!house.imageIds.length)
+        error(
+          ["accommodation", "houses", index, "imageIds"],
+          "Przypisz co najmniej jedno zdjęcie do obiektu.",
+        );
+      required(house.name, ["accommodation", "houses", index, "name"], "Wpisz nazwę obiektu.");
+      required(
+        house.description,
+        ["accommodation", "houses", index, "description"],
+        "Wpisz opis obiektu.",
+      );
+    });
+    accommodation.surcharges?.forEach((item, index) => {
+      if (!accommodation.houses!.some((house) => house.id === item.houseId))
+        error(["accommodation", "surcharges", index, "houseId"], "Wybierz obiekt.");
+      required(
+        item.description,
+        ["accommodation", "surcharges", index, "description"],
+        "Wpisz informację o dopłacie.",
+      );
+      required(
+        item.condition,
+        ["accommodation", "surcharges", index, "condition"],
+        "Wpisz warunek dopłaty.",
+      );
+    });
+  }
   if (sectionIsEnabled(content.resort)) {
     required(content.resort!.name, ["resort", "name"], "Wpisz nazwę resortu.");
     required(content.resort!.description, ["resort", "description"], "Wpisz opis resortu.");
@@ -298,12 +369,12 @@ export function getSectionIssues(input: unknown, kind: OfferKind = "trip"): z.Zo
   }
   if (sectionIsEnabled(content.transport)) {
     const transport = content.transport!;
-    required(
-      transport.description,
-      ["transport", "description"],
-      "Wpisz opis organizacyjny transportu.",
-    );
     const types = getTransportTypes(transport);
+    if (
+      !transport.description.trim() &&
+      (!types.length || types.some((type) => !transport.modeDescriptions?.[type]?.trim()))
+    )
+      error(["transport", "description"], "Wpisz opis wspólny lub opis każdej wybranej opcji.");
     if (!types.length)
       error(["transport", "types"], "Wybierz co najmniej jeden rodzaj transportu.");
     if (types.includes("other"))
