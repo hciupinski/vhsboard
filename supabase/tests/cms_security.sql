@@ -1,4 +1,6 @@
 begin;
+-- These fixtures emulate the current CMS duration editor.
+alter table public.offers alter column duration_edit_token set default gen_random_uuid();
 
 select plan(10);
 

@@ -1,4 +1,6 @@
 begin;
+-- These fixtures emulate the current CMS duration editor.
+alter table public.offers alter column duration_edit_token set default gen_random_uuid();
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
@@ -41,12 +43,14 @@ insert into storage.objects(bucket_id,name) values ('offer-images','offers/91000
 insert into public.offer_images(offer_id,storage_path,alt_text,category,position) values ('91000000-0000-4000-8000-000000000001','offers/91000000-0000-4000-8000-000000000001/91000000-0000-4000-8000-000000000002.webp','a','gallery',0);
 select throws_ok($$update public.offer_images set alt_text=E' \t' where offer_id='91000000-0000-4000-8000-000000000001'$$,'23514',null,'alt rejects whitespace');
 select lives_ok($$update public.offers set hero_image='offers/91000000-0000-4000-8000-000000000001/91000000-0000-4000-8000-000000000002.webp',status='published' where id='91000000-0000-4000-8000-000000000001'$$,'one character hero alt permits publication');
+select throws_ok($$update public.offers set duration_edit_token=gen_random_uuid(), duration_nights=null, description=description || '{"accommodation":{"enabled":true,"description":"Domek"}}'::jsonb where id='91000000-0000-4000-8000-000000000001'$$,'23514','Podaj liczbę noclegów.','published trip cannot enable accommodation without confirmed nights');
+select throws_ok($$update public.offers set duration_edit_token=gen_random_uuid(), duration_days_confirmed=false where id='91000000-0000-4000-8000-000000000001'$$,'23514','Podaj liczbę dni.','published trip without accommodation cannot expose unconfirmed days');
 insert into storage.objects(bucket_id,name) values ('offer-images','offers/91000000-0000-4000-8000-000000000001/91000000-0000-4000-8000-000000000005.webp');
 insert into public.offer_images(offer_id,storage_path,alt_text,category,position) values ('91000000-0000-4000-8000-000000000001','offers/91000000-0000-4000-8000-000000000001/91000000-0000-4000-8000-000000000005.webp','a','accommodation',0);
-select lives_ok(format('update public.offers set description=(description - array[''accommodation'',''resort'',''training'',''transport'',''insurance'']) || %L::jsonb where id=%L', jsonb_set(content,path,to_jsonb(repeat('a',5000))), '91000000-0000-4000-8000-000000000001'),name || ' accepts 5000 on published write') from text_section_fixtures;
+select lives_ok(format('update public.offers set duration_edit_token=gen_random_uuid(), description=(description - array[''accommodation'',''resort'',''training'',''transport'',''insurance'']) || %L::jsonb where id=%L', jsonb_set(content,path,to_jsonb(repeat('a',5000))), '91000000-0000-4000-8000-000000000001'),name || ' accepts 5000 on published write') from text_section_fixtures;
 update public.offers set status='draft' where id='91000000-0000-4000-8000-000000000001';
-select throws_ok(format('update public.offers set description=(description - array[''accommodation'',''resort'',''training'',''transport'',''insurance'']) || %L::jsonb where id=%L',jsonb_set(content,path,to_jsonb(repeat('a',5001))), '91000000-0000-4000-8000-000000000001'),'23514','Nieprawidłowa struktura sekcji oferty.',name || ' rejects 5001 on draft write') from text_section_fixtures;
-update public.offers set description=description - array['accommodation','resort','training','transport','insurance'],status='published' where id='91000000-0000-4000-8000-000000000001';
+select throws_ok(format('update public.offers set duration_edit_token=gen_random_uuid(), description=(description - array[''accommodation'',''resort'',''training'',''transport'',''insurance'']) || %L::jsonb where id=%L',jsonb_set(content,path,to_jsonb(repeat('a',5001))), '91000000-0000-4000-8000-000000000001'),'23514','Nieprawidłowa struktura sekcji oferty.',name || ' rejects 5001 on draft write') from text_section_fixtures;
+update public.offers set duration_edit_token=gen_random_uuid(),description=description - array['accommodation','resort','training','transport','insurance'],status='published' where id='91000000-0000-4000-8000-000000000001';
 
 insert into public.offers(id,slug,offer_kind,activity,title,subtitle,short_description,location,duration_days,duration_nights,price_from,booking_url,status,description)
 values ('91000000-0000-4000-8000-000000000003','qa-camp-text','day_camp','snow','a','b','c','d',5,null,100,'https://example.test','draft',
@@ -54,6 +58,13 @@ values ('91000000-0000-4000-8000-000000000003','qa-camp-text','day_camp','snow',
 insert into storage.objects(bucket_id,name) values ('offer-images','offers/91000000-0000-4000-8000-000000000003/91000000-0000-4000-8000-000000000004.webp');
 insert into public.offer_images(offer_id,storage_path,alt_text,category,position) values ('91000000-0000-4000-8000-000000000003','offers/91000000-0000-4000-8000-000000000003/91000000-0000-4000-8000-000000000004.webp','a','gallery',0);
 select lives_ok($$update public.offers set hero_image='offers/91000000-0000-4000-8000-000000000003/91000000-0000-4000-8000-000000000004.webp',status='published' where id='91000000-0000-4000-8000-000000000003'$$,'camp fixture publishes');
+select throws_ok($$update public.offers set duration_edit_token=gen_random_uuid(),description=description || '{"accommodation":{"enabled":true,"description":"Domek"}}'::jsonb where id='91000000-0000-4000-8000-000000000003'$$,'23514','Podaj liczbę noclegów każdego turnusu.','published camp cannot enable accommodation without term nights');
+savepoint camp_nights_check;
+insert into storage.objects(bucket_id,name) values ('offer-images','offers/91000000-0000-4000-8000-000000000003/91000000-0000-4000-8000-000000000006.webp');
+insert into public.offer_images(offer_id,storage_path,alt_text,category,position) values ('91000000-0000-4000-8000-000000000003','offers/91000000-0000-4000-8000-000000000003/91000000-0000-4000-8000-000000000006.webp','a','accommodation',0);
+select lives_ok($$update public.offers set duration_edit_token=gen_random_uuid(), description=jsonb_set(jsonb_set(description || '{"schemaVersion":2,"accommodation":{"enabled":true,"description":"Domek"}}'::jsonb,'{terms,0,id}','"91000000-0000-4000-8000-000000000010"'::jsonb,true),'{terms,0,durationNights}','3'::jsonb,true) where id='91000000-0000-4000-8000-000000000003'$$,'published camp can enable accommodation with term nights');
+select throws_ok($$update public.offers set duration_edit_token=gen_random_uuid(),description=description #- '{terms,0,durationNights}' where id='91000000-0000-4000-8000-000000000003'$$,'23514','Podaj liczbę noclegów każdego turnusu.','published camp cannot lose a term night count');
+rollback to savepoint camp_nights_check;
 select lives_ok(format('update public.offers set description=jsonb_set(description,%L::text[],to_jsonb(repeat(''a'',5000))) where id=%L', path, '91000000-0000-4000-8000-000000000003'),name || ' accepts 5000 on published write')
 from (values ('{dayProgram,0,text}','day program'),('{venueDescription}','venue'),('{parentInfo,supervision}','supervision'),('{parentInfo,safety}','safety'),('{parentInfo,transport}','parent transport'),('{parentInfo,meals}','meals')) f(path,name);
 update public.offers set status='draft' where id='91000000-0000-4000-8000-000000000003';
@@ -61,9 +72,9 @@ select throws_ok(format('update public.offers set description=jsonb_set(descript
 from (values ('{dayProgram,0,text}','day program'),('{venueDescription}','venue'),('{parentInfo,supervision}','supervision'),('{parentInfo,safety}','safety'),('{parentInfo,transport}','parent transport'),('{parentInfo,meals}','meals')) f(path,name);
 
 -- Legacy draft content has no schemaVersion or enabled flag.
-select lives_ok($$update public.offers set description=jsonb_build_object('accommodation',jsonb_build_object('description',repeat('a',5000))) where id='91000000-0000-4000-8000-000000000003'$$,'legacy draft accommodation accepts 5000');
-select throws_ok($$update public.offers set description=jsonb_build_object('accommodation',jsonb_build_object('description',repeat('a',5001))) where id='91000000-0000-4000-8000-000000000003'$$,'23514','Opis przekracza dopuszczalną długość.','legacy draft accommodation rejects 5001');
-select lives_ok($$update public.offers set description='{"accommodation":{}}' where id='91000000-0000-4000-8000-000000000003'$$,'incomplete legacy accommodation remains a valid draft');
+select lives_ok($$update public.offers set duration_edit_token=gen_random_uuid(),description=jsonb_build_object('accommodation',jsonb_build_object('description',repeat('a',5000))) where id='91000000-0000-4000-8000-000000000003'$$,'legacy draft accommodation accepts 5000');
+select throws_ok($$update public.offers set duration_edit_token=gen_random_uuid(),description=jsonb_build_object('accommodation',jsonb_build_object('description',repeat('a',5001))) where id='91000000-0000-4000-8000-000000000003'$$,'23514','Opis przekracza dopuszczalną długość.','legacy draft accommodation rejects 5001');
+select lives_ok($$update public.offers set duration_edit_token=gen_random_uuid(),description='{"accommodation":{}}' where id='91000000-0000-4000-8000-000000000003'$$,'incomplete legacy accommodation remains a valid draft');
 
 -- Simulate pre-migration data without changing the database's existing rows.
 alter table public.offers disable trigger user;

@@ -93,7 +93,8 @@ describe("HomeOfferCard", () => {
 
     expect(screen.getByRole("heading", { name: trip.title })).toBeInTheDocument();
     expect(screen.getByText("Surf")).toBeInTheDocument();
-    expect(screen.getByText("Ericeira, Portugalia | 12–18 czerwca 2099")).toBeInTheDocument();
+    expect(screen.getByText("Ericeira, Portugalia")).toBeInTheDocument();
+    expect(screen.getByText("12–18 czerwca 2099")).toBeInTheDocument();
     expect(screen.getByText(/3\s*100\s*zł/)).toBeInTheDocument();
     expect(screen.getByText("Sprawdź szczegóły")).toBeInTheDocument();
     expect(screen.queryByText(trip.shortDescription)).not.toBeInTheDocument();
@@ -109,7 +110,8 @@ describe("HomeOfferCard", () => {
 
     expect(screen.getByRole("heading", { name: camp.title })).toBeInTheDocument();
     expect(screen.getByText("Wakeboard")).toBeInTheDocument();
-    expect(screen.getByText("Warszawa | 1–5 lipca 2099")).toBeInTheDocument();
+    expect(screen.getByText("Warszawa")).toBeInTheDocument();
+    expect(screen.getByText("1–5 lipca 2099")).toBeInTheDocument();
     expect(screen.getByText(/1\s*200\s*zł/)).toBeInTheDocument();
     expect(screen.getByText("Sprawdź szczegóły")).toBeInTheDocument();
     expect(screen.queryByText(camp.shortDescription)).not.toBeInTheDocument();
@@ -130,7 +132,7 @@ describe("HomeOfferCard", () => {
     const location = "BardzoDługaNazwaMiejscowościKtóraMusiZmieścićSięNaWąskimEkranie";
     await renderCard({ ...trip, location });
 
-    expect(screen.getByText(`${location} | 12–18 czerwca 2099`)).toHaveClass("break-words");
+    expect(screen.getByText(location)).toHaveClass("break-words");
   });
 
   it("shows last places on an upcoming home card while preserving its detail route", async () => {

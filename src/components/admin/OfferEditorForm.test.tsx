@@ -315,17 +315,41 @@ describe("OfferEditorForm", () => {
     expect(screen.queryByText("Błąd pozycji")).not.toBeInTheDocument();
   });
 
+  it("asks for days when a previously overnight-only trip has no confirmed day count", () => {
+    const onChange = vi.fn();
+    const unconfirmed = { ...completeInput, durationDays: 1, durationDaysConfirmed: false };
+    render(
+      <OfferEditorForm value={unconfirmed} errors={{}} disabled={false} onChange={onChange} />,
+    );
+    expect(screen.getByLabelText("Liczba dni")).toHaveValue(null);
+    fireEvent.change(screen.getByLabelText("Liczba dni"), { target: { value: "3" } });
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...unconfirmed,
+      durationDays: 3,
+      durationDaysConfirmed: true,
+    });
+  });
+
   it("preserves the different clearing semantics for trip dates and numbers", () => {
     const onChange = vi.fn();
+    const withAccommodation = {
+      ...completeInput,
+      content: { ...completeInput.content, accommodation: { enabled: true, description: "Domek" } },
+    };
     render(
-      <OfferEditorForm value={completeInput} errors={{}} disabled={false} onChange={onChange} />,
+      <OfferEditorForm
+        value={withAccommodation}
+        errors={{}}
+        disabled={false}
+        onChange={onChange}
+      />,
     );
     fireEvent.change(screen.getByLabelText("Data rozpoczęcia"), { target: { value: "" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...completeInput, startDate: null });
+    expect(onChange).toHaveBeenLastCalledWith({ ...withAccommodation, startDate: null });
     fireEvent.change(screen.getByLabelText("Liczba nocy"), { target: { value: "" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...completeInput, durationNights: null });
+    expect(onChange).toHaveBeenLastCalledWith({ ...withAccommodation, durationNights: null });
     fireEvent.change(screen.getByLabelText("Cena od"), { target: { value: "" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...completeInput, priceFrom: 0 });
+    expect(onChange).toHaveBeenLastCalledWith({ ...withAccommodation, priceFrom: 0 });
   });
 
   it("does not commit an incomplete native date input", () => {

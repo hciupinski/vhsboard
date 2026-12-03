@@ -72,7 +72,8 @@ describe("public offer components", () => {
   it("shows only the selected trip facts on the image card", async () => {
     await renderOfferCard({ ...offer, heroImageUrl: null });
 
-    expect(screen.getByText("Ericeira, Portugalia | 12–18 czerwca 2099")).toBeInTheDocument();
+    expect(screen.getByText("Ericeira, Portugalia")).toBeInTheDocument();
+    expect(screen.getByText("12–18 czerwca 2099")).toBeInTheDocument();
     expect(screen.getByText("Surf")).toBeInTheDocument();
     expect(screen.getByText(/3100\s*zł/)).toBeInTheDocument();
     expect(screen.getByText("Sprawdź szczegóły")).toBeInTheDocument();
@@ -102,7 +103,8 @@ describe("public offer components", () => {
       },
     });
 
-    expect(screen.getByText("Warszawa | 12–18 czerwca 2099")).toBeInTheDocument();
+    expect(screen.getByText("Warszawa")).toBeInTheDocument();
+    expect(screen.getByText("12–18 czerwca 2099")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /obozu.*Warszawa.*12–18 czerwca 2099/ }),
     ).toHaveAttribute("href", "/obozy/atlantic-surf-week");
@@ -128,7 +130,7 @@ describe("public offer components", () => {
     const location = "BardzoDługaNazwaMiejscowościKtóraMusiZmieścićSięNaWąskimEkranie";
     await renderOfferCard({ ...offer, location });
 
-    expect(screen.getByText(`${location} | 12–18 czerwca 2099`)).toHaveClass("break-words");
+    expect(screen.getByText(location)).toHaveClass("break-words");
   });
 
   it("makes the entire trip card one link to its public detail", async () => {

@@ -93,7 +93,7 @@ function HomePage() {
             </Button>
           </div>
         </section>
-        <section className="pt-12 pb-6 sm:pt-14 sm:pb-7" aria-labelledby="entry-points-heading">
+        <section className="pt-12 pb-0 sm:pt-14 sm:pb-7" aria-labelledby="entry-points-heading">
           <div className="mx-auto max-w-6xl px-5">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               Wybierz swój kierunek

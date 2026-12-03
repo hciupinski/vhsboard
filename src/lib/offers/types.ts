@@ -41,6 +41,7 @@ export type DayCampPriceOption = {
 };
 
 export type DayCampTerm = {
+  durationNights?: number | null | undefined;
   id?: string | undefined;
   label: string;
   startDate: string;
@@ -80,6 +81,7 @@ type PublicOfferBase = {
   startDate: string | null;
   endDate: string | null;
   durationDays: number;
+  durationDaysConfirmed?: boolean;
   durationNights?: number | null;
   audience?: string | null;
   groupSizeMin: number | null;
