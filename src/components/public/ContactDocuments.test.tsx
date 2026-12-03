@@ -29,6 +29,7 @@ describe("ContactDocuments", () => {
       </QueryClientProvider>,
     );
     const link = await screen.findByRole("link", { name: "Regulamin" });
+    expect(link).toHaveAttribute("href", "/dokumenty/123e4567-e89b-12d3-a456-426614174000");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noreferrer");
   });
@@ -89,9 +90,6 @@ describe("ContactDocuments", () => {
     ]) {
       expect(await screen.findByRole("heading", { name })).toBeVisible();
     }
-    expect(screen.getByRole("link", { name: "Pozostały" })).toHaveAttribute(
-      "href",
-      "https://example.test/d.pdf",
-    );
+    expect(screen.getByRole("link", { name: "Pozostały" })).toHaveAttribute("href", "/dokumenty/4");
   });
 });

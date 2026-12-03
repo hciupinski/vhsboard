@@ -49,6 +49,7 @@ it.each([
   ["/wyjazdy/wrong", "wrong"],
   ["/wyjazdy/failure", "failure"],
   ["/not-a-page", "missing"],
+  ["/dokumenty/invalid", "missing"],
   ["/wyjazdy/surf", "published"],
 ] as const)("keeps one correct robots entry for %s", async (path, condition) => {
   vi.stubEnv("VITE_SITE_URL", "https://vhsboard.example");
