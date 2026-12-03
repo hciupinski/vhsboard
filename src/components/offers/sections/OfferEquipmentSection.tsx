@@ -30,13 +30,15 @@ export function OfferEquipmentSection() {
           </a>
         </Button>
       </div>
-      <ResponsiveImage
-        sizes="(min-width: 1024px) 50vw, 100vw"
-        image={rentalImage}
-        alt="Snowboardzista w śniegu i modele desek snowboardowych Salomon"
-        loading="lazy"
-        className="h-auto w-full rounded-3xl shadow-warm"
-      />
+      <div>
+        <ResponsiveImage
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          image={rentalImage}
+          alt="Snowboardzista w śniegu i modele desek snowboardowych Salomon"
+          loading="lazy"
+          className="h-auto w-full rounded-3xl shadow-warm"
+        />
+      </div>
     </div>
   );
 }
