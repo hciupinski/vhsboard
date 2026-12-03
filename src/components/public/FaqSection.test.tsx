@@ -28,6 +28,10 @@ describe("FaqSection", () => {
     expect(screen.getByRole("button", { name: "Jakie wyjazdy organizujemy?" })).toHaveFocus();
     await user.keyboard("{Enter}");
 
+    expect(screen.getByRole("link", { name: "Wyjazdy" }).closest("p")).toHaveTextContent(
+      "Aktualne kierunki i terminy sprawdzisz w zakładkach Wyjazdy oraz Obozy.",
+    );
+
     for (const [name, href] of [
       ["Wyjazdy", "/wyjazdy"],
       ["Obozy", "/obozy"],
