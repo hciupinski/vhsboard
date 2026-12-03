@@ -128,6 +128,7 @@ describe("offer row mappers", () => {
         terms: [
           {
             label: "Turnus 1",
+            durationNights: 4,
             startDate: "2026-07-06",
             endDate: "2026-07-10",
             bookingUrl: "https://zapisy.example.test/wake-lato-2026-turnus-1",
@@ -145,7 +146,7 @@ describe("offer row mappers", () => {
     expect(mapOfferDetailRow(row, [], new Map())).toMatchObject({
       offerKind: "day_camp",
       activity: "wake",
-      content: { terms: [{ label: "Turnus 1" }] },
+      content: { terms: [{ label: "Turnus 1", durationNights: 4 }] },
       groupSizeMin: null,
       groupSizeMax: null,
     });
@@ -171,6 +172,7 @@ describe("offer row mappers", () => {
       startDate: "2026-06-12",
       endDate: "2026-06-18",
       durationDays: 7,
+      durationDaysConfirmed: true,
       durationNights: null,
       groupSizeMin: 12,
       groupSizeMax: 18,

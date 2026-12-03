@@ -1,4 +1,5 @@
 import { required } from "@/test/required";
+import type { DayCampContent } from "./types";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -544,19 +545,78 @@ describe("editor offer input schema", () => {
   });
 });
 
+describe("camp term nights", () => {
+  it("requires confirmed nights for every term only when accommodation is enabled", () => {
+    const camp = {
+      ...completeDayCamp,
+      content: {
+        ...completeDayCamp.content,
+        accommodation: { enabled: true, description: "Domek" },
+      },
+    };
+    const missing = editorOfferInputSchema.safeParse(camp);
+    expect(missing.success).toBe(false);
+    const confirmed = {
+      ...camp,
+      content: {
+        ...camp.content,
+        terms: camp.content.terms.map((term, index) => ({ ...term, durationNights: index + 3 })),
+      },
+    };
+    const parsed = editorOfferInputSchema.safeParse(confirmed);
+    expect(parsed.success).toBe(true);
+    if (parsed.success && parsed.data.offerKind === "day_camp")
+      expect(
+        (parsed.data.content as DayCampContent).terms.map((term) => term.durationNights),
+      ).toEqual([3, 4]);
+  });
+});
+
 describe("trip nights", () => {
+  it("requires a confirmed day count when accommodation is disabled", () => {
+    expect(
+      editorOfferInputSchema.safeParse({ ...completeInput, durationDaysConfirmed: false }).success,
+    ).toBe(false);
+  });
+  it("accepts days without nights for a trip without accommodation", () => {
+    expect(
+      editorOfferInputSchema.safeParse({ ...completeInput, durationDays: 3, durationNights: null })
+        .success,
+    ).toBe(true);
+  });
   it("requires a whole number from 0 to 59 when saving and publishing", () => {
     for (const nights of [null, -1, 60, 1.5]) {
       expect(
-        editorOfferInputSchema.safeParse({ ...completeInput, durationNights: nights }).success,
+        editorOfferInputSchema.safeParse({
+          ...completeInput,
+          content: {
+            ...completeInput.content,
+            accommodation: { enabled: true, description: "Domek" },
+          },
+          durationNights: nights,
+        }).success,
       ).toBe(false);
       expect(
-        validateOfferForPublication({ ...completeInput, durationNights: nights }).success,
+        validateOfferForPublication({
+          ...completeInput,
+          content: {
+            ...completeInput.content,
+            accommodation: { enabled: true, description: "Domek" },
+          },
+          durationNights: nights,
+        }).success,
       ).toBe(false);
     }
     for (const nights of [0, 59]) {
       expect(
-        editorOfferInputSchema.safeParse({ ...completeInput, durationNights: nights }).success,
+        editorOfferInputSchema.safeParse({
+          ...completeInput,
+          content: {
+            ...completeInput.content,
+            accommodation: { enabled: true, description: "Domek" },
+          },
+          durationNights: nights,
+        }).success,
       ).toBe(true);
     }
   });

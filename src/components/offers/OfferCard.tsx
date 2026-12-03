@@ -65,12 +65,23 @@ export function OfferCard({
           )}
         </div>
         <div className="mt-auto pt-8 text-background">
-          <p className="break-words text-sm font-medium text-background/80">{locationAndDate}</p>
+          {offer.location.trim() && (
+            <p className="break-words text-base font-semibold text-background">
+              {offer.location.trim()}
+            </p>
+          )}
           <h3 className="mt-1 font-display text-3xl leading-none sm:text-4xl">{offer.title}</h3>
-          <p className="mt-4 text-sm font-medium text-background/80">Już od</p>
-          <p className="font-display text-3xl leading-none text-background">
-            {formatPriceFrom(offer.priceFrom, offer.currency)}
-          </p>
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+            <div>
+              <p className="text-sm font-medium text-background/80">Już od</p>
+              <p className="font-display text-3xl leading-none text-background">
+                {formatPriceFrom(offer.priceFrom, offer.currency)}
+              </p>
+            </div>
+            <p className="min-w-0 break-words text-right text-sm font-medium text-background/80">
+              {formatTripDates(offer.startDate, offer.endDate)}
+            </p>
+          </div>
           {!isFinished && (
             <span
               aria-hidden="true"

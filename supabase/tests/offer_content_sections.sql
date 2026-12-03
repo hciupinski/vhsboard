@@ -1,5 +1,7 @@
 -- Run against a disposable/local database; every mutation is rolled back.
 begin;
+-- These fixtures emulate the current CMS duration editor.
+alter table public.offers alter column duration_edit_token set default gen_random_uuid();
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();

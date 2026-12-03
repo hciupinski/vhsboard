@@ -90,6 +90,7 @@ const completeInput: EditableOfferInput = {
   startDate: null,
   endDate: null,
   durationDays: 7,
+  durationDaysConfirmed: true,
   durationNights: 6,
   groupSizeMin: null,
   groupSizeMax: null,
@@ -193,7 +194,11 @@ const fillEditor = async (value: EditableOfferInput) => {
   setValue("Tytuł wyjazdu", value.title);
   setValue("Adres URL oferty", value.slug);
   setValue("Miejsce", value.location);
-  setValue("Liczba nocy", String(value.durationNights ?? ""));
+  if (screen.queryByLabelText("Liczba nocy")) {
+    setValue("Liczba nocy", String(value.durationNights ?? ""));
+  } else {
+    setValue("Liczba dni", String(value.durationDays));
+  }
   setValue("Cena od", String(value.priceFrom));
   setValue("Krótki opis", value.shortDescription);
   setValue("Adres zapisów", value.bookingUrl);
@@ -624,7 +629,8 @@ describe("admin offer editor route", () => {
     await waitFor(() => expect(mockedCreateOffer).toHaveBeenCalled());
     expect(mockedCreateOffer.mock.calls[0]?.[0]).toMatchObject({
       ...completeInput,
-      durationDays: 1,
+      durationDays: 7,
+      durationNights: null,
     });
     await waitFor(() => expect(router.state.location.pathname).toBe(`/admin/${draftOffer.slug}`));
     expect(mockedSetOfferStatus).not.toHaveBeenCalled();

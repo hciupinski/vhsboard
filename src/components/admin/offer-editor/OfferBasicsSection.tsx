@@ -1,3 +1,4 @@
+import { sectionIsEnabled } from "@/lib/offers/content-v2";
 import type { EditableOfferInput } from "@/lib/offers/editor-schema";
 import { changeEditableOfferKind } from "@/lib/offers/editor-schema";
 import type { OfferKind, OfferActivity } from "@/lib/offers/types";
@@ -30,7 +31,11 @@ export function OfferBasicsSection({
   const dayCamp = offerKind === "day_camp";
   const trip = !dayCamp;
   const set = <K extends keyof EditableOfferInput>(key: K, nextValue: EditableOfferInput[K]) =>
-    onChange({ ...value, [key]: nextValue });
+    onChange({
+      ...value,
+      [key]: nextValue,
+      ...(key === "durationDays" ? { durationDaysConfirmed: Number(nextValue) > 0 } : {}),
+    });
   const state = (path: string, id?: string) => fieldState(errors, path, id);
   return (
     <fieldset
@@ -232,20 +237,35 @@ function TripBasics({
           }}
         />
       </Field>
-      <Field id="duration-nights" label="Liczba nocy" error={errors["durationNights"]}>
-        <Input
-          id="duration-nights"
-          type="number"
-          min={0}
-          max={59}
-          value={value.durationNights ?? ""}
-          disabled={disabled}
-          {...state("durationNights", "duration-nights")}
-          onChange={(event) =>
-            set("durationNights", event.target.value === "" ? null : Number(event.target.value))
-          }
-        />
-      </Field>
+      {sectionIsEnabled(value.content.accommodation) ? (
+        <Field id="duration-nights" label="Liczba nocy" error={errors["durationNights"]}>
+          <Input
+            id="duration-nights"
+            type="number"
+            min={0}
+            max={59}
+            value={value.durationNights ?? ""}
+            disabled={disabled}
+            {...state("durationNights", "duration-nights")}
+            onChange={(event) =>
+              set("durationNights", event.target.value === "" ? null : Number(event.target.value))
+            }
+          />
+        </Field>
+      ) : (
+        <Field id="duration-days" label="Liczba dni" error={errors["durationDays"]}>
+          <Input
+            id="duration-days"
+            type="number"
+            min={1}
+            max={60}
+            value={value.durationDaysConfirmed === false ? "" : value.durationDays}
+            disabled={disabled}
+            {...state("durationDays", "duration-days")}
+            onChange={(event) => set("durationDays", Number(event.target.value))}
+          />
+        </Field>
+      )}
       <Field id="price-from" label="Cena od" error={errors["priceFrom"]}>
         <div className="flex gap-2">
           <Input

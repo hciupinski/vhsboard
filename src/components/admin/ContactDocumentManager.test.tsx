@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -54,6 +54,13 @@ describe("ContactDocumentManager", () => {
     mockedRepository.reorderContactDocuments.mockResolvedValue(undefined);
     render(<ContactDocumentManager />);
     expect(await screen.findByRole("heading", { name: "Wyjazdy" })).toBeInTheDocument();
+    const handle = screen.getByRole("button", { name: "Przeciągnij dokument Pierwszy" });
+    handle.focus();
+    fireEvent.keyDown(handle, { code: "Space", key: " " });
+    expect(handle).toHaveAttribute("aria-pressed", "true");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    fireEvent.keyDown(handle.ownerDocument, { code: "Escape", key: "Escape" });
+    await waitFor(() => expect(handle).not.toHaveAttribute("aria-pressed", "true"));
     expect(screen.getByRole("button", { name: "Przesuń Pierwszy w górę" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Przesuń Drugi w dół" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Przesuń Drugi w górę" }));

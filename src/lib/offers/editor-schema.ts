@@ -1,6 +1,11 @@
 import { OFFER_LONG_TEXT_MAX_LENGTH } from "./text-limits";
 import { isValidIsoDate } from "./date-input";
-import { contentSectionsShape, getSectionIssues, getContentIdentityIssues } from "./content-v2";
+import {
+  contentSectionsShape,
+  getSectionIssues,
+  getContentIdentityIssues,
+  sectionIsEnabled,
+} from "./content-v2";
 import { z } from "zod";
 
 import type { DayCampContent, OfferActivity, OfferContent, OfferKind, OfferStatus } from "./types";
@@ -17,6 +22,7 @@ export type EditableOfferInput = {
   startDate: string | null;
   endDate: string | null;
   durationDays: number;
+  durationDaysConfirmed?: boolean;
   durationNights?: number | null;
   audience?: string | null | undefined;
   groupSizeMin: number | null;
@@ -222,6 +228,7 @@ const tripEditorOfferInputSchema = z
         .int("Czas trwania musi być liczbą całkowitą.")
         .min(1, "Czas trwania musi wynosić co najmniej 1 dzień.")
         .max(60, "Czas trwania nie może być dłuższy niż 60 dni."),
+      durationDaysConfirmed: z.boolean().default(true),
       durationNights: z.number().int().min(0).max(59).nullable().default(null),
       audience: z.string().trim().max(240).nullable().optional(),
       groupSizeMin: groupSizeSchema("Minimalna liczba uczestników"),
@@ -281,6 +288,7 @@ const dayCampTermSchema = z
   .object({
     id: z.string().uuid().optional(),
     label: trimmedText("Nazwa turnusu", 1, 120),
+    durationNights: z.number().int().min(0).max(59).nullable().optional(),
     startDate: textField("Data rozpoczęcia turnusu jest wymagana.")
       .trim()
       .refine(isValidIsoDate, "Wpisz istniejącą datę rozpoczęcia turnusu."),
@@ -370,6 +378,7 @@ const dayCampEditorOfferInputSchema = z
     startDate: z.unknown(),
     endDate: z.unknown(),
     durationDays: z.unknown(),
+    durationDaysConfirmed: z.unknown().optional(),
     durationNights: z.unknown().optional(),
     audience: z.string().trim().max(240).nullable().optional(),
     groupSizeMin: groupSizeSchema("Minimalna liczba uczestników"),
@@ -399,6 +408,7 @@ const dayCampEditorOfferInputSchema = z
         terms[0]!.endDate,
       ),
       durationDays: Math.max(...terms.map((term) => daysInTerm(term.startDate, term.endDate))),
+      durationDaysConfirmed: true,
       durationNights: null,
       priceFrom: Math.min(...cheapest.priceOptions.map((option) => option.price)),
       bookingUrl: cheapest.bookingUrl,
@@ -431,8 +441,28 @@ export const storedEditorOfferInputSchema = z.preprocess(
 
 const createEditorInputSchema = (previousParagraphs?: readonly string[]) =>
   storedEditorOfferInputSchema.superRefine((offer, ctx) => {
-    if ((offer.offerKind ?? "trip") === "trip" && offer.durationNights == null)
+    if (
+      (offer.offerKind ?? "trip") === "trip" &&
+      sectionIsEnabled(offer.content.accommodation) &&
+      offer.durationNights == null
+    )
       ctx.addIssue({ code: "custom", path: ["durationNights"], message: "Podaj liczbę noclegów." });
+    if (offer.offerKind === "day_camp" && sectionIsEnabled(offer.content.accommodation)) {
+      (offer.content as DayCampContent).terms.forEach((term, index) => {
+        if (term.durationNights == null)
+          ctx.addIssue({
+            code: "custom",
+            path: ["content", "terms", index, "durationNights"],
+            message: "Podaj liczbę noclegów.",
+          });
+      });
+    }
+    if (
+      (offer.offerKind ?? "trip") === "trip" &&
+      !sectionIsEnabled(offer.content.accommodation) &&
+      offer.durationDaysConfirmed === false
+    )
+      ctx.addIssue({ code: "custom", path: ["durationDays"], message: "Podaj liczbę dni." });
     if (offer.activity === "")
       ctx.addIssue({ code: "custom", path: ["activity"], message: "Wybierz rodzaj wyjazdu." });
     const paragraphs = offer.content.paragraphs;
@@ -484,6 +514,7 @@ export function createEmptyEditableOfferInput(): EditableOfferInput {
     startDate: null,
     endDate: null,
     durationDays: 1,
+    durationDaysConfirmed: false,
     durationNights: null,
     groupSizeMin: null,
     groupSizeMax: null,
@@ -559,6 +590,7 @@ export function changeEditableOfferKind(
     startDate: null,
     endDate: null,
     durationDays: 1,
+    durationDaysConfirmed: false,
     durationNights: null,
     groupSizeMin: null,
     groupSizeMax: null,

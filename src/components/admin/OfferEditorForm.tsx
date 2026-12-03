@@ -67,6 +67,7 @@ export function OfferEditorForm({
       "shortDescription",
       "subtitle",
       "showLastPlacesBadge",
+      "durationDays",
       ...(dayCamp
         ? []
         : [

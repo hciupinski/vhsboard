@@ -1,3 +1,4 @@
+import { sectionIsEnabled } from "@/lib/offers/content-v2";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/admin/form-controls";
@@ -154,6 +155,34 @@ export function DayCampTermsEditor({
                 }}
               />
             </Field>
+            {sectionIsEnabled(content.accommodation) ? (
+              <Field
+                id={`term-nights-${termIndex}`}
+                label="Liczba nocy"
+                error={errorFor(errors, `content.terms.${termIndex}.durationNights`)}
+              >
+                <Input
+                  id={`term-nights-${termIndex}`}
+                  aria-label={`Turnus ${termIndex + 1} — liczba nocy`}
+                  type="number"
+                  min={0}
+                  max={59}
+                  value={term.durationNights ?? ""}
+                  disabled={disabled}
+                  {...fieldState(
+                    errors,
+                    `content.terms.${termIndex}.durationNights`,
+                    `term-nights-${termIndex}`,
+                  )}
+                  onChange={(event) =>
+                    update(termIndex, {
+                      ...term,
+                      durationNights: event.target.value === "" ? null : Number(event.target.value),
+                    })
+                  }
+                />
+              </Field>
+            ) : null}
             <div className="sm:col-span-3">
               <Field
                 id={`term-booking-url-${termIndex}`}
