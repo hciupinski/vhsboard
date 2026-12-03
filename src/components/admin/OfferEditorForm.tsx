@@ -87,6 +87,7 @@ export function OfferEditorForm({
     parent: ["content.parentInfo"],
     resort: ["content.resort", ...(dayCamp ? ["content.venueDescription"] : [])],
     training: ["content.training"],
+    equipment: ["content.showRentalLink"],
     transport: ["content.transport"],
     insurance: ["content.insurance"],
     accommodation: ["content.accommodation"],
@@ -233,6 +234,20 @@ export function OfferEditorForm({
           />
         </TabsContent>
       ))}
+      <TabsContent value="equipment" className="mt-6">
+        <label className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background p-6">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={value.content.showRentalLink ?? false}
+            disabled={disabled}
+            onChange={(event) =>
+              setContent({ ...value.content, showRentalLink: event.target.checked })
+            }
+          />
+          Pokaż sekcję Sprzęt
+        </label>
+      </TabsContent>
       <TabsContent value="accommodation" className="mt-6 space-y-4">
         <OfferAccommodationSection
           content={value.content}

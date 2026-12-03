@@ -21,11 +21,12 @@ describe("RentalSection", () => {
     getRentalDocument.mockResolvedValue(null);
     renderSection();
     expect(screen.getByRole("heading", { name: "WYPOŻYCZALNIA SNOWBOARDÓW" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Skontaktuj się z nami" })).toHaveAttribute(
-      "href",
-      "/kontakt",
-    );
-    expect(screen.queryByRole("link", { name: "Zobacz ofertę i cennik" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Skontaktuj się z nami" })).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /Zobacz ofertę i cennik/ });
+    expect(link).toHaveAttribute("href", "/wypozyczalnia/");
+    expect(link).toHaveAccessibleName(/otwiera się w nowej karcie/);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
   it("places embedded text before the image and sizes all prose consistently", () => {
     getRentalDocument.mockResolvedValue(null);
@@ -35,7 +36,7 @@ describe("RentalSection", () => {
     expect(heading.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(figure).toHaveClass("lg:order-first");
     const prose = heading.parentElement!.querySelectorAll("p");
-    expect(Array.from(prose).slice(1)).toHaveLength(4);
+    expect(Array.from(prose).slice(1)).toHaveLength(3);
     Array.from(prose)
       .slice(1)
       .forEach((paragraph) => expect(paragraph).toHaveClass("text-lg", "text-start"));
@@ -55,8 +56,8 @@ describe("RentalSection", () => {
       path: "documents/test.pdf",
       signedUrl: "https://example.test/oferta.pdf",
     });
-    renderSection();
-    const link = await screen.findByRole("link", { name: "Zobacz ofertę i cennik" });
+    renderSection(true);
+    const link = await screen.findByRole("link", { name: /Zobacz ofertę i cennik/ });
     expect(link).toHaveAttribute("href", "https://example.test/oferta.pdf");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");

@@ -94,7 +94,10 @@ it.each([
     "/obozy/na-desce?preview=true&utm_source=test#opis",
     "/obozy/na-desce?preview=true&utm_source=test#opis",
   ],
-  ["/wypozyczalnia?kind=&slug=&utm_source=test#sprzet", "/wypozyczalnia?utm_source=test#sprzet"],
+  [
+    "/wypozyczalnia?kind=&slug=&utm_source=test#sprzet",
+    "/wypozyczalnia?kind=&slug=&utm_source=test#sprzet",
+  ],
   [
     "/wypozyczalnia?kind=trip&slug=na-desce&utm_source=test#sprzet",
     "/wypozyczalnia?kind=trip&slug=na-desce&utm_source=test#sprzet",
@@ -117,17 +120,15 @@ it.each([
   queryClient.clear();
 });
 
-it.each([
-  ["trip", "/wyjazdy/na-desce/"],
-  ["day_camp", "/obozy/na-desce/"],
-] as const)("keeps the rental return link for %s", async (kind, href) => {
+it("does not show a return link on the rental page", async () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    history: createMemoryHistory({ initialEntries: [`/wypozyczalnia?kind=${kind}&slug=na-desce`] }),
+    history: createMemoryHistory({ initialEntries: ["/wypozyczalnia?kind=trip&slug=na-desce"] }),
   });
   render(createElement(RouterProvider, { router }));
-  expect(await screen.findByRole("link", { name: /Wróć do oferty/ })).toHaveAttribute("href", href);
+  await waitFor(() => expect(router.state.status).toBe("idle"));
+  expect(screen.queryByRole("link", { name: /Wróć do oferty/ })).not.toBeInTheDocument();
   queryClient.clear();
 });

@@ -1,4 +1,4 @@
-import { rentalSearch } from "@/lib/offers/rental-return";
+import { OfferEquipmentSection } from "./OfferEquipmentSection";
 import { BookingButton } from "@/components/offers/BookingButton";
 import { getTodayInWarsaw } from "@/lib/offers/home-offers";
 import { hasFutureBooking } from "@/lib/offers/offer-timing";
@@ -198,16 +198,6 @@ export function OfferDetailSections({
           {content.priceNote ? (
             <p className={`mt-4 text-base ${descriptionClassName}`}>{content.priceNote}</p>
           ) : null}
-          {content.showRentalLink ? (
-            <p className="mt-4">
-              <a
-                href={`/wypozyczalnia/${rentalSearch(offer.offerKind, offer.slug)}`}
-                className="font-semibold text-primary underline underline-offset-4 hover:text-interaction"
-              >
-                Wypożyczalnia snowboardów
-              </a>
-            </p>
-          ) : null}
           {camp?.terms.length ? (
             <section id="turnusy" tabIndex={-1} className="mt-8">
               <h3 className="text-2xl">Turnusy i ceny</h3>
@@ -321,6 +311,7 @@ export function OfferDetailSections({
           ) : null}
         </>
       );
+    if (editorTab === "equipment") body = <OfferEquipmentSection />;
     if (editorTab === "transport" && content.transport) {
       const transport = content.transport;
       const modeLabels = getTransportTypes(transport).map((type) =>
