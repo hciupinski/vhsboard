@@ -73,10 +73,11 @@ Only the seven marketing pages enter the sitemap. See the [SEO runbook](seo-runb
 - `portal_rental_document` is a separate singleton holding the optional rental
   PDF path. CMS → Portal replaces it through `replace_portal_rental_document`;
   its file shares the private `contact-documents` bucket and one-hour signed
-  URL rules. The public rental section shows its CTA only when a document is
-  available on the standalone rental page and in the Wyjazdy section. Offers may
-  optionally show a fixed link to the rental page, controlled per offer in the
-  CMS. This does not add a rental reservation flow.
+  URL rules. The standalone rental page shows its PDF CTA only when a document is
+  available. The Wyjazdy page links to the rental page in a new tab. Offers may
+  show an equipment section after training, controlled per offer by the existing
+  `content.showRentalLink` setting in the CMS; its link also opens the rental
+  page in a new tab without offer parameters. This does not add a rental reservation flow.
 - `portal_settings` is a singleton (`id = 1`) storing the global
   `original | winter` theme. Public visitors can read it; only CMS administrators
   can update its `theme` column. Client roles cannot insert, delete or move it.
