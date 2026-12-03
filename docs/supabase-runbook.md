@@ -274,6 +274,11 @@ zapisaną tablicę opcji starszym formatem, otrzyma komunikat o odświeżeniu CM
 Karty szkolenia są opcjonalne. Usuń rozpoczętą, pustą kartę i zapisz szkic,
 jeśli chcesz opublikować tylko wstęp.
 
+Migracja `20261203130000_transport_mode_descriptions.sql` dopuszcza opcjonalne
+opisy poszczególnych rodzajów transportu i chroni je przed usunięciem przez
+starszy CMS. Zastosuj ją przed wdrożeniem frontendu zapisującego te opisy.
+Do publikacji wymagany jest opis wspólny lub osobny opis każdej wybranej opcji.
+
 Po zapisaniu nowych opcji transportu, zdjęć szkoleniowych lub publikacji
 szkoleń bez kart starszy frontend może odrzucić publiczny odczyt tych ofert.
 Do cofnięcia wdrożenia użyj buildu z obsługą nowych danych. Zostaw migrację w bazie.
