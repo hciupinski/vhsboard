@@ -117,7 +117,14 @@ readiness independently of saved text. Publication and edits to published
 offers require current media checks and Supabase still enforces readiness at
 write time. Withdrawing publication changes status without saving form edits.
 The accommodation switch controls the CMS uploader and public section while
-preserving existing images.
+preserving existing content and images. Accommodation can use the legacy shared
+description and gallery or an ordered list of named properties with descriptions,
+image IDs and separate descriptive surcharges linked to a property. A published
+property requires at least one assigned accommodation image. Removing the last
+property returns to the shared gallery; the structured format marker remains to
+protect against older editors. The CMS uploads photos to the existing accommodation
+gallery before assigning them to properties. Removing a property also removes its
+linked surcharge entries, while its uploaded photos remain in the gallery.
 Keep v2 normalization and legacy compatibility at the shared form/data boundaries.
 The price note is optional public copy beneath the included and excluded lists.
 An enabled Training section can publish with an introduction alone. Transport
@@ -309,7 +316,11 @@ Gallery categories remain separate: `gallery` supplies hero candidates and the
 main gallery, `accommodation` supplies accommodation photos, `resort_gallery`
 supplies resort photos, and `resort_map` supplies the single trail map. Each
 gallery has independent ordering; accommodation and resort photos use the shared
-gallery's horizontal mobile layout. Story photos are selected from the main
+gallery's horizontal mobile layout. Property image order follows its saved ID list;
+image IDs must refer to the same offer's accommodation images and cannot be shared
+between properties. Database guards serialize image deletion against offer edits,
+protect referenced photos and the last photo of published accommodation, and reject
+older editor writes that would remove structured data. Story photos are selected from the main
 gallery with `show_in_story`, not uploaded to a separate category. The database
 limits selection to three per offer under an offer-row lock; their gallery order
 determines display order. Before the story-image migration, reads retry without

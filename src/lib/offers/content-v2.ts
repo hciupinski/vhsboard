@@ -121,7 +121,32 @@ export const contentSectionsShape = {
   priceNote: text(PRICE_NOTE_MAX_LENGTH).optional(),
   showRentalLink: z.boolean().optional(),
   accommodation: z
-    .object({ enabled: z.boolean().optional(), description: text(OFFER_LONG_TEXT_MAX_LENGTH) })
+    .object({
+      enabled: z.boolean().optional(),
+      description: text(OFFER_LONG_TEXT_MAX_LENGTH),
+      houses: z
+        .array(
+          z.object({
+            id,
+            name: text(120),
+            description: text(OFFER_LONG_TEXT_MAX_LENGTH),
+            imageIds: z.array(id),
+          }),
+        )
+        .refine(uniqueIds, identityError)
+        .optional(),
+      surcharges: z
+        .array(
+          z.object({
+            id,
+            houseId: id,
+            description: text(OFFER_LONG_TEXT_MAX_LENGTH),
+            condition: text(OFFER_LONG_TEXT_MAX_LENGTH),
+          }),
+        )
+        .refine(uniqueIds, identityError)
+        .optional(),
+    })
     .optional(),
   resort: z
     .object({
@@ -264,12 +289,46 @@ export function getSectionIssues(input: unknown, kind: OfferKind = "trip"): z.Zo
     if (value.kind === "extra")
       required(value.unit, [...path, "unit"], "Wpisz jednostkę dopłaty, np. za osobę.");
   };
-  if (sectionIsEnabled(content.accommodation))
+  if (sectionIsEnabled(content.accommodation) && !content.accommodation?.houses?.length)
     required(
       content.accommodation!.description,
       ["accommodation", "description"],
       "Wpisz opis zakwaterowania.",
     );
+  if (sectionIsEnabled(content.accommodation) && content.accommodation?.houses) {
+    const accommodation = content.accommodation;
+    const houses = accommodation.houses!;
+    const imageIds = houses.flatMap((house) => house.imageIds);
+    if (new Set(imageIds).size !== imageIds.length)
+      error(["accommodation", "houses"], "Każde zdjęcie może należeć tylko do jednego obiektu.");
+    houses.forEach((house, index) => {
+      if (!house.imageIds.length)
+        error(
+          ["accommodation", "houses", index, "imageIds"],
+          "Przypisz co najmniej jedno zdjęcie do obiektu.",
+        );
+      required(house.name, ["accommodation", "houses", index, "name"], "Wpisz nazwę obiektu.");
+      required(
+        house.description,
+        ["accommodation", "houses", index, "description"],
+        "Wpisz opis obiektu.",
+      );
+    });
+    accommodation.surcharges?.forEach((item, index) => {
+      if (!accommodation.houses!.some((house) => house.id === item.houseId))
+        error(["accommodation", "surcharges", index, "houseId"], "Wybierz obiekt.");
+      required(
+        item.description,
+        ["accommodation", "surcharges", index, "description"],
+        "Wpisz informację o dopłacie.",
+      );
+      required(
+        item.condition,
+        ["accommodation", "surcharges", index, "condition"],
+        "Wpisz warunek dopłaty.",
+      );
+    });
+  }
   if (sectionIsEnabled(content.resort)) {
     required(content.resort!.name, ["resort", "name"], "Wpisz nazwę resortu.");
     required(content.resort!.description, ["resort", "description"], "Wpisz opis resortu.");
