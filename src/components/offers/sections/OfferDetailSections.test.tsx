@@ -158,6 +158,23 @@ describe("complete shared offer details", () => {
     expect(section).toHaveTextContent("Wyjazd");
     expect(section).toHaveTextContent("Powrót");
   });
+  it("displays separate transport cards and shared copy only once", () => {
+    const offer = sectionOffer();
+    Reflect.deleteProperty(offer.content.transport!, "type");
+    Object.assign(offer.content.transport!, {
+      types: ["own", "vhs_bus"],
+      description: "Informacje wspólne",
+      modeDescriptions: { own: "Indywidualny dojazd", vhs_bus: "Wspólny przejazd" },
+    });
+    render(<OfferDetailSections offer={offer} sidebar={null} />);
+    expect(screen.getAllByText("Informacje wspólne")).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { name: "Dojazd własny" }).closest("article"),
+    ).toHaveTextContent("Indywidualny dojazd");
+    expect(screen.getByRole("heading", { name: "Bus VHS" }).closest("article")).toHaveTextContent(
+      "Wspólny przejazd",
+    );
+  });
   it("keeps legacy parent transport until the new section is enabled", () => {
     const offer = sectionOffer("day_camp");
     if (offer.offerKind !== "day_camp") throw new Error("expected camp");

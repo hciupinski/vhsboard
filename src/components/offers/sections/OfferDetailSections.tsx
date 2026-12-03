@@ -3,7 +3,7 @@ import { BookingButton } from "@/components/offers/BookingButton";
 import { getTodayInWarsaw } from "@/lib/offers/home-offers";
 import { hasFutureBooking } from "@/lib/offers/offer-timing";
 import { useRef, type ReactNode } from "react";
-import { Check, X } from "lucide-react";
+import { Bus, Car, Check, Plane, TrainFront, X, Route } from "lucide-react";
 import { OfferGallery } from "@/components/offers/OfferGallery";
 import { OfferHighlights } from "./OfferHighlights";
 import { OfferStoryImages } from "./OfferStoryImages";
@@ -15,11 +15,20 @@ import {
   hasOrganizedTransport,
   sectionIsEnabled,
   transportLabels,
+  type TransportType,
   type ExtraPrice,
 } from "@/lib/offers/content-v2";
 import { formatPriceFrom, formatTripDates } from "@/lib/offers/formatters";
 
 const descriptionClassName = "whitespace-pre-line break-words text-start text-muted-foreground";
+const transportIcons: Record<TransportType, typeof Car> = {
+  own: Car,
+  vhs_bus: Bus,
+  coach: Bus,
+  plane: Plane,
+  train: TrainFront,
+  other: Route,
+};
 
 function Price({ value }: { value: ExtraPrice }) {
   return (
@@ -314,9 +323,6 @@ export function OfferDetailSections({
     if (editorTab === "equipment") body = <OfferEquipmentSection />;
     if (editorTab === "transport" && content.transport) {
       const transport = content.transport;
-      const modeLabels = getTransportTypes(transport).map((type) =>
-        type === "other" ? transport.customType || transportLabels.other : transportLabels[type],
-      );
       const date = (value: string) =>
         /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
           ? new Intl.DateTimeFormat("pl-PL", { timeZone: "UTC", dateStyle: "long" }).format(
@@ -325,8 +331,27 @@ export function OfferDetailSections({
           : "Do uzupełnienia";
       body = (
         <>
-          <p className="mt-4 font-semibold">{modeLabels.join(" · ")}</p>
-          <Copy>{transport.description}</Copy>
+          {transport.description ? <Copy>{transport.description}</Copy> : null}
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {getTransportTypes(transport).map((type) => {
+              const Icon = transportIcons[type];
+              const description = transport.modeDescriptions?.[type];
+              return (
+                <article
+                  key={type}
+                  className="min-w-0 rounded-2xl border border-border bg-card p-5"
+                >
+                  <Icon aria-hidden="true" className="size-6 text-primary" />
+                  <h3 className="mt-3 text-2xl">
+                    {type === "other"
+                      ? transport.customType || transportLabels.other
+                      : transportLabels[type]}
+                  </h3>
+                  {description ? <Copy>{description}</Copy> : null}
+                </article>
+              );
+            })}
+          </div>
           {hasOrganizedTransport(transport) ? (
             <div className="mt-6 grid gap-5 md:grid-cols-2">
               {transport.journeys.map((journey, i) => (
