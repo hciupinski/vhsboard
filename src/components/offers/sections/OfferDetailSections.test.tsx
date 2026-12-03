@@ -1,11 +1,84 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { OfferDetailSections } from "./OfferDetailSections";
 import { sectionOffer } from "@/lib/offers/__fixtures__/sections";
 import { getOfferSections } from "@/lib/offers/sections";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 describe("complete shared offer details", () => {
+  it("uses the single term URL for the floating registration action", () => {
+    let notify!: IntersectionObserverCallback;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const offer = sectionOffer("day_camp");
+    if (offer.offerKind !== "day_camp") throw new Error("Expected camp");
+    offer.content.terms[0]!.bookingUrl = "https://example.test/term";
+    offer.content.terms[0]!.startDate = "2099-01-01";
+    render(<OfferDetailSections offer={offer} sidebar={null} />);
+    act(() =>
+      notify(
+        [
+          {
+            isIntersecting: false,
+            boundingClientRect: { bottom: -1 },
+          } as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      ),
+    );
+    expect(screen.getByRole("link", { name: "Zapisz się" })).toHaveAttribute(
+      "href",
+      "https://example.test/term",
+    );
+  });
+  it("keeps the floating action on the term list when one of multiple terms is future", () => {
+    let notify!: IntersectionObserverCallback;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const offer = sectionOffer("day_camp");
+    if (offer.offerKind !== "day_camp") throw new Error("Expected camp");
+    const term = offer.content.terms[0]!;
+    offer.content.terms = [
+      { ...term, startDate: "2000-01-01" },
+      { ...term, label: "Drugi turnus", startDate: "2099-01-01" },
+    ];
+    render(<OfferDetailSections offer={offer} sidebar={null} />);
+    act(() =>
+      notify(
+        [
+          {
+            isIntersecting: false,
+            boundingClientRect: { bottom: -1 },
+          } as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      ),
+    );
+    expect(screen.getByRole("link", { name: "Przejdź do zapisów" })).toHaveAttribute(
+      "href",
+      "#turnusy",
+    );
+    expect(screen.getByRole("heading", { name: "Turnusy i ceny" })).toBeVisible();
+  });
   it.each(["trip", "day_camp"] as const)(
     "aligns %s descriptions to the start on mobile",
     (kind) => {
@@ -58,9 +131,7 @@ describe("complete shared offer details", () => {
         getOfferSections(offer).map((s) => s.label),
       );
       const anchors =
-        kind === "trip"
-          ? ["plan-wyjazdu", "w-cenie"]
-          : ["plan-dnia", "turnusy", "dla-rodzica", "w-cenie"];
+        kind === "trip" ? ["plan-wyjazdu", "w-cenie"] : ["plan-dnia", "dla-rodzica", "w-cenie"];
       anchors.forEach((id) => expect(document.getElementById(id)).not.toBeNull());
       expect(screen.getByText("20 000 EUR")).toBeInTheDocument();
       expect(screen.getByText("Szczegóły rozszerzenia widoczne bez hover.")).toBeVisible();
