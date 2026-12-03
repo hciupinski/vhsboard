@@ -73,10 +73,11 @@ Only the seven marketing pages enter the sitemap. See the [SEO runbook](seo-runb
 - `portal_rental_document` is a separate singleton holding the optional rental
   PDF path. CMS → Portal replaces it through `replace_portal_rental_document`;
   its file shares the private `contact-documents` bucket and one-hour signed
-  URL rules. The public rental section shows its CTA only when a document is
-  available on the standalone rental page and in the Wyjazdy section. Offers may
-  optionally show a fixed link to the rental page, controlled per offer in the
-  CMS. This does not add a rental reservation flow.
+  URL rules. The standalone rental page shows its PDF CTA only when a document is
+  available. The Wyjazdy page links to the rental page in a new tab. Offers may
+  show an equipment section after training, controlled per offer by the existing
+  `content.showRentalLink` setting in the CMS; its link also opens the rental
+  page in a new tab without offer parameters. This does not add a rental reservation flow.
 - `portal_settings` is a singleton (`id = 1`) storing the global
   `original | winter` theme. Public visitors can read it; only CMS administrators
   can update its `theme` column. Client roles cannot insert, delete or move it.
@@ -332,8 +333,11 @@ publication completeness checks. Drafts may contain incomplete new sections;
 published offers require complete enabled sections in both frontend and SQL.
 Storage metadata, safe links, structural limits and price bounds remain validated.
 
-Camp terms gain stable UUIDs on first edit. Transport has shared mode/copy and a
-journey per term UUID; reordering or renaming never changes the assignment. Deleting
+Camp terms gain stable UUIDs on first edit. Transport supports a shared description
+and optional descriptions of up to 500 UTF-16 code units per selected mode. A
+published transport section needs shared copy or a description for every selected
+mode. Existing shared descriptions remain visible once, above the mode cards.
+Organized transport has a journey per term UUID; reordering or renaming never changes the assignment. Deleting
 a term removes its journey from the next saved payload. Own travel requires no
 invented dates. The old parent transport paragraph stays editable and visible in
 About until the new Transport section is enabled, avoiding silent loss or duplicate
@@ -347,3 +351,5 @@ atomically replaces metadata after upload; the old object is cleaned only after
 success and reference checks. Failed cleanup exposes a safe retry. An uncertain
 RPC response must never cause deletion of a referenced new map. Normal private
 Storage, signed URL TTL and RLS boundaries apply.
+
+Oferty mogą zawierać uporządkowane pozycje obowiązkowych dopłat, opcji dodatkowych i zwrotnych kaucji. Każda pozycja ma nazwę, opis, kwotę i walutę PLN albo EUR; ujemne kwoty są dostępne tylko w opcjach dodatkowych. Historyczna lista „Poza ceną” pozostaje niezależna.

@@ -185,7 +185,7 @@ plik; zmiana wskaźnika wymaga administratora.
 Przy zastępowaniu frontend najpierw wysyła nowy plik, potem RPC
 `replace_portal_rental_document` pod blokadą wiersza zamienia ścieżkę i zwraca
 poprzednią do sprzątania. Usunięcie ustawia ścieżkę na `null`. Brak dokumentu
-lub błąd pierwszego odczytu pozostawia sekcję wypożyczalni bez publicznego CTA.
+lub błąd pierwszego odczytu pozostawia stronę wypożyczalni bez przycisku do PDF.
 Błąd odświeżenia nie usuwa dokumentu już dostępnego w cache. Podpisany URL jest
 ważny godzinę. Otwarta strona odpytuje co 30 minut, a powrót do karty odświeża
 dane, gdy Query uznaje je za nieświeże. Błędy sprzątania są logowane jako
@@ -288,6 +288,11 @@ można wyczyścić w panelu. Zapis, który usuwa klucz `priceNote` albo zastępu
 zapisaną tablicę opcji starszym formatem, otrzyma komunikat o odświeżeniu CMS.
 Karty szkolenia są opcjonalne. Usuń rozpoczętą, pustą kartę i zapisz szkic,
 jeśli chcesz opublikować tylko wstęp.
+
+Migracja `20261203130000_transport_mode_descriptions.sql` dopuszcza opcjonalne
+opisy poszczególnych rodzajów transportu i chroni je przed usunięciem przez
+starszy CMS. Zastosuj ją przed wdrożeniem frontendu zapisującego te opisy.
+Do publikacji wymagany jest opis wspólny lub osobny opis każdej wybranej opcji.
 
 Po zapisaniu nowych opcji transportu, zdjęć szkoleniowych lub publikacji
 szkoleń bez kart starszy frontend może odrzucić publiczny odczyt tych ofert.

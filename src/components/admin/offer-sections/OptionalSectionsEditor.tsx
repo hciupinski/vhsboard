@@ -11,6 +11,7 @@ import {
   hasOrganizedTransport,
   transportLabels,
   type TransportType,
+  TRANSPORT_DESCRIPTION_MAX_LENGTH,
   sectionIsEnabled,
   type OptionalSectionKey,
 } from "@/lib/offers/content-v2";
@@ -201,6 +202,27 @@ export function OptionalSectionsEditor({
                 (description) => onChange({ ...content, transport: { ...transport, description } }),
                 OFFER_LONG_TEXT_MAX_LENGTH,
               )}
+              <p className="text-sm text-muted-foreground">
+                Wpisz wspólny opis lub osobny opis każdej wybranej opcji.
+              </p>
+              {selectedTypes.map((type) => (
+                <div key={type}>
+                  {field(
+                    `transport.modeDescriptions.${type}`,
+                    `Transport → ${type === "other" ? transport.customType || transportLabels.other : transportLabels[type]}`,
+                    transport.modeDescriptions?.[type] ?? "",
+                    (description) =>
+                      onChange({
+                        ...content,
+                        transport: {
+                          ...transport,
+                          modeDescriptions: { ...transport.modeDescriptions, [type]: description },
+                        },
+                      }),
+                    TRANSPORT_DESCRIPTION_MAX_LENGTH,
+                  )}
+                </div>
+              ))}
               {hasOrganizedTransport(transport)
                 ? transport.journeys.map((journey, i) => {
                     const term =

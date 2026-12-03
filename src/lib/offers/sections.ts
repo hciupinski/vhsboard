@@ -12,6 +12,7 @@ export type OfferSection = {
     | "accommodation"
     | "resort"
     | "training"
+    | "equipment"
     | "transport"
     | "insurance"
     | "photos";
@@ -43,6 +44,7 @@ export function getOfferEditorSections(kind: "trip" | "day_camp"): OfferSection[
     { id: "zakwaterowanie", label: "Zakwaterowanie", editorTab: "accommodation" },
     { id: "resort", label: "Resort", editorTab: "resort" },
     { id: "szkolenia", label: "Szkolenia", editorTab: "training" },
+    { id: "sprzet", label: "Sprzęt", editorTab: "equipment" },
     { id: "transport", label: "Transport", editorTab: "transport" },
     { id: "ubezpieczenie", label: "Ubezpieczenie", editorTab: "insurance" },
     { id: "galeria", label: "Galeria", editorTab: "photos" },
@@ -63,10 +65,14 @@ export function getOfferSections(offer: PublicOffer): OfferSection[] {
         return (
           content.included.length > 0 ||
           content.excluded.length > 0 ||
+          !!content.mandatoryCosts?.length ||
+          !!content.optionalCosts?.length ||
+          !!content.refundableDeposits?.length ||
           !!content.priceNote ||
-          !!content.showRentalLink ||
           ("terms" in content && content.terms.length > 0)
         );
+      case "equipment":
+        return !!content.showRentalLink;
       case "photos":
         return offer.images.some((image) => image.signedUrl !== null);
       case "parent":

@@ -54,6 +54,7 @@ export const journeySchema = z.object({
 const legacyTransportType = z.enum(["coach", "plane", "train", "own", "other"]);
 const transportType = z.enum(["coach", "plane", "train", "own", "other", "vhs_bus"]);
 export type TransportType = z.infer<typeof transportType>;
+export const TRANSPORT_DESCRIPTION_MAX_LENGTH = 500;
 export const transportLabels: Record<TransportType, string> = {
   coach: "Autokar",
   plane: "Samolot",
@@ -73,6 +74,17 @@ const transportSchema = z
       .optional(),
     customType: text(120).optional(),
     description: text(OFFER_LONG_TEXT_MAX_LENGTH),
+    modeDescriptions: z
+      .object({
+        coach: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+        plane: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+        train: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+        own: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+        other: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+        vhs_bus: text(TRANSPORT_DESCRIPTION_MAX_LENGTH).optional(),
+      })
+      .strict()
+      .optional(),
     journeys: z.array(journeySchema).max(2),
   })
   .refine((transport) => (transport.type === undefined) !== (transport.types === undefined), {
@@ -89,7 +101,22 @@ export const hasOrganizedTransport = (transport: Transport) =>
 
 export const PRICE_NOTE_MAX_LENGTH = OFFER_LONG_TEXT_MAX_LENGTH;
 
+const priceItem = (allowNegative: boolean) =>
+  z.object({
+    name: text(120).min(1, "Wpisz nazwę."),
+    description: text(OFFER_LONG_TEXT_MAX_LENGTH),
+    amount: z
+      .number()
+      .finite()
+      .min(allowNegative ? -500000 : 0)
+      .max(500000)
+      .multipleOf(0.01),
+    currency: z.enum(["PLN", "EUR"]),
+  });
 export const contentSectionsShape = {
+  mandatoryCosts: z.array(priceItem(false)).max(30).optional(),
+  optionalCosts: z.array(priceItem(true)).max(30).optional(),
+  refundableDeposits: z.array(priceItem(false)).max(30).optional(),
   schemaVersion: z.literal(2).optional(),
   priceNote: text(PRICE_NOTE_MAX_LENGTH).optional(),
   showRentalLink: z.boolean().optional(),
@@ -342,12 +369,12 @@ export function getSectionIssues(input: unknown, kind: OfferKind = "trip"): z.Zo
   }
   if (sectionIsEnabled(content.transport)) {
     const transport = content.transport!;
-    required(
-      transport.description,
-      ["transport", "description"],
-      "Wpisz opis organizacyjny transportu.",
-    );
     const types = getTransportTypes(transport);
+    if (
+      !transport.description.trim() &&
+      (!types.length || types.some((type) => !transport.modeDescriptions?.[type]?.trim()))
+    )
+      error(["transport", "description"], "Wpisz opis wspólny lub opis każdej wybranej opcji.");
     if (!types.length)
       error(["transport", "types"], "Wybierz co najmniej jeden rodzaj transportu.");
     if (types.includes("other"))
