@@ -1,6 +1,6 @@
 import { required } from "@/test/required";
 import { useState } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -739,7 +739,7 @@ describe("OfferEditorForm", () => {
     expect(screen.getByRole("button", { name: "Dodaj kartę (12/12)" })).toBeDisabled();
     expect(new Set(latest.content.insurance!.packages.map((item) => item.id)).size).toBe(6);
     const firstId = latest.content.insurance!.packages[0]!.id;
-    fireEvent.click(screen.getAllByRole("button", { name: "Niżej" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Przesuń niżej: Pakiet testowy" }));
     expect(latest.content.insurance!.packages[1]!.id).toBe(firstId);
   });
 
@@ -1075,6 +1075,9 @@ describe("OfferEditorForm", () => {
       ["content.schedule.0.text", "W programie"],
       ["content.included.0", "Cena"],
       ["content.excluded.0", "Cena"],
+      ["content.mandatoryCosts.0.amount", "Cena"],
+      ["content.optionalCosts.0.name", "Cena"],
+      ["content.refundableDeposits.0.currency", "Cena"],
       ["heroImagePath", "Galeria"],
     ];
     for (const [path, tab] of cases) {
@@ -1084,26 +1087,39 @@ describe("OfferEditorForm", () => {
     }
   });
 
-  it("reveals a focused offscreen tab inside the horizontal scroller", () => {
+  it("opens a price item's description and focuses it from the validation summary", async () => {
+    const value = {
+      ...completeInput,
+      content: {
+        ...completeInput.content,
+        mandatoryCosts: [
+          { name: "Dopłata", amount: 100, currency: "PLN" as const, description: "" },
+        ],
+      },
+    };
     render(
-      <OfferEditorForm value={completeInput} errors={{}} disabled={false} onChange={vi.fn()} />,
+      <OfferEditorForm
+        value={value}
+        errors={{ "content.mandatoryCosts.0.description": "Popraw opis." }}
+        validationTitle="Sprawdź ofertę"
+        disabled={false}
+        onChange={vi.fn()}
+      />,
     );
-    const tablist = screen.getByRole("tablist");
-    const gallery = screen.getByRole("tab", { name: "Galeria" });
-    vi.spyOn(tablist, "getBoundingClientRect").mockReturnValue({ left: 10, right: 330 } as DOMRect);
-    vi.spyOn(gallery, "getBoundingClientRect").mockReturnValue({
-      left: 580,
-      right: 670,
-    } as DOMRect);
-    fireEvent.focus(gallery);
-    expect(tablist.scrollLeft).toBe(340);
-    const basics = screen.getByRole("tab", { name: "Dane oferty" });
-    vi.spyOn(basics, "getBoundingClientRect").mockReturnValue({
-      left: -330,
-      right: -240,
-    } as DOMRect);
-    fireEvent.focus(basics);
-    expect(tablist.scrollLeft).toBe(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /cena.*pole do poprawy/i }));
+    await waitFor(() => expect(screen.getByLabelText("Opis 1")).toHaveFocus());
+  });
+
+  it("opens another section from the compact section switcher", () => {
+    const onChange = vi.fn();
+    render(
+      <OfferEditorForm value={completeInput} errors={{}} disabled={false} onChange={onChange} />,
+    );
+    fireEvent.change(screen.getByLabelText("Sekcja oferty"), { target: { value: "inout" } });
+    expect(screen.getByRole("tab", { name: "Cena" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Uwagi do ceny")).toBeVisible();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("preserves day-camp tab order and story fields", async () => {

@@ -1,9 +1,10 @@
 import { OFFER_LONG_TEXT_MAX_LENGTH } from "@/lib/offers/text-limits";
-import { CharacterCounter } from "@/components/admin/offer-editor/EditorField";
+import { EditorField } from "@/components/admin/offer-editor/EditorField";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/admin/form-controls";
-import { Textarea } from "@/components/admin/form-controls";
+import { adminSelectClassName, Input, Textarea } from "@/components/admin/form-controls";
+import { OfferRowActions } from "@/components/admin/offer-editor/OfferRowActions";
+import { OfferDisclosure } from "@/components/admin/offer-editor/OfferDisclosure";
 import type { ExtraPrice } from "@/lib/offers/content-v2";
 type Card = { id: string; title: string; description: string; price: ExtraPrice };
 export function createSectionFields(errors: Record<string, string>, disabled: boolean) {
@@ -14,6 +15,7 @@ export function createSectionFields(errors: Record<string, string>, disabled: bo
     change: (value: string) => void,
     max = 120,
     type = "text",
+    repeatedLabel = false,
   ) => {
     const id = `offer-${path.replaceAll(".", "-")}`;
     const error = errors[`content.${path}`];
@@ -28,30 +30,27 @@ export function createSectionFields(errors: Record<string, string>, disabled: bo
         change(event.target.value),
     };
     return (
-      <div className="space-y-2">
-        <label htmlFor={id} className="text-sm font-medium">
-          {label}
-        </label>
+      <EditorField
+        id={id}
+        label={label}
+        characterCount={{ value, max }}
+        error={error}
+        repeatedLabel={repeatedLabel}
+      >
         {max > 500 && type === "text" ? (
-          <Textarea {...props} className="min-h-28" />
+          <Textarea {...props} className="min-h-16" />
         ) : (
           <Input {...props} type={type} />
         )}
-        {error ? (
-          <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
-        <CharacterCounter value={value} max={max} />
-      </div>
+      </EditorField>
     );
   };
   const price = (value: ExtraPrice, change: (price: ExtraPrice) => void, path: string) => (
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="space-y-2">
-        <span className="text-sm font-medium">Informacja cenowa</span>
+      <label className="space-y-1">
+        <span className="text-sm font-semibold">Informacja cenowa</span>
         <select
-          className="h-11 w-full rounded-md border bg-card px-3"
+          className={adminSelectClassName}
           value={value.kind}
           onChange={(e) =>
             change({ ...value, kind: e.target.value as ExtraPrice["kind"], amount: 0 })
@@ -63,18 +62,26 @@ export function createSectionFields(errors: Record<string, string>, disabled: bo
       </label>
       {value.kind === "extra" ? (
         <>
-          <label className="space-y-2">
-            <span className="text-sm font-medium">Dopłata (PLN)</span>
+          <label className="space-y-1">
+            <span className="text-sm font-semibold">Dopłata (PLN)</span>
             <Input
               type="number"
               min={0}
               max={500000}
               step="0.01"
               value={value.amount}
+              aria-invalid={errors[`content.${path}.amount`] ? true : undefined}
+              aria-describedby={
+                errors[`content.${path}.amount`] ? `offer-${path}-amount-error` : undefined
+              }
               onChange={(e) => change({ ...value, amount: Number(e.target.value) })}
             />
             {errors[`content.${path}.amount`] ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p
+                id={`offer-${path}-amount-error`}
+                role="alert"
+                className="text-sm text-destructive"
+              >
                 {errors[`content.${path}.amount`]}
               </p>
             ) : null}
@@ -102,7 +109,7 @@ export function createSectionFields(errors: Record<string, string>, disabled: bo
     max: number,
     extras?: (item: T, change: (item: T) => void, index: number) => ReactNode,
   ) => (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {items.map((item, index) => {
         const update = (next: T) => change(items.map((entry, i) => (i === index ? next : entry)));
         const move = (offset: number) => {
@@ -110,9 +117,14 @@ export function createSectionFields(errors: Record<string, string>, disabled: bo
           [next[index], next[index + offset]] = [next[index + offset]!, next[index]!];
           change(next);
         };
-        return (
-          <fieldset key={item.id} className="space-y-4 rounded-xl border border-border p-4">
-            <legend className="px-1 font-semibold">{item.title || `Karta ${index + 1}`}</legend>
+        const title = item.title || `Karta ${index + 1}`;
+        const collapsible = path.startsWith("insurance.");
+        const hasErrors = Object.keys(errors).some((key) =>
+          key.startsWith(`content.${path}.${index}.`),
+        );
+        const fields = (
+          <fieldset disabled={disabled} className="min-w-0 space-y-3 p-3 sm:p-4">
+            <legend className="sr-only">{title}</legend>
             {field(`${path}.${index}.title`, "Nagłówek karty w ofercie", item.title, (title) =>
               update({ ...item, title }),
             )}
@@ -125,32 +137,38 @@ export function createSectionFields(errors: Record<string, string>, disabled: bo
             )}
             {price(item.price, (price) => update({ ...item, price }), `${path}.${index}.price`)}
             {extras?.(item, update, index)}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={index === 0}
-                onClick={() => move(-1)}
-              >
-                Wyżej
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={index === items.length - 1}
-                onClick={() => move(1)}
-              >
-                Niżej
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => change(items.filter((_, i) => i !== index))}
-              >
-                Usuń kartę
-              </Button>
-            </div>
+            <OfferRowActions
+              moveUp={{
+                label: `Przesuń wyżej: ${title}`,
+                action: () => move(-1),
+                disabled: index === 0,
+              }}
+              moveDown={{
+                label: `Przesuń niżej: ${title}`,
+                action: () => move(1),
+                disabled: index === items.length - 1,
+              }}
+              remove={{
+                label: `Usuń kartę: ${title}`,
+                action: () => change(items.filter((_, i) => i !== index)),
+              }}
+            />
           </fieldset>
+        );
+        return collapsible ? (
+          <OfferDisclosure
+            key={item.id}
+            title={title}
+            initiallyOpen={index === 0 || !item.title}
+            hasError={hasErrors}
+          >
+            {fields}
+          </OfferDisclosure>
+        ) : (
+          <div key={item.id} className="min-w-0 rounded-xl border border-border/70">
+            <p className="px-3 pt-3 text-sm font-semibold sm:px-4">{title}</p>
+            {fields}
+          </div>
         );
       })}
       {errors[`content.${path}`] ? (

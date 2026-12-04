@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -46,6 +46,8 @@ describe("OfferStatusActions", () => {
     expect(screen.getByRole("button", { name: "Zapisz" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Zapisz szkic" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Opublikuj" })).not.toBeInTheDocument();
+    const actions = screen.getByLabelText("Więcej działań");
+    fireEvent.click(actions);
     expect(screen.getByRole("button", { name: "Cofnij publikację" })).toBeInTheDocument();
 
     rerender(<OfferStatusActions {...callbacks} status="archived" />);
@@ -53,6 +55,32 @@ describe("OfferStatusActions", () => {
     expect(screen.queryByRole("button", { name: "Zapisz szkic" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Opublikuj" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cofnij publikację" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the published action reachable when pointing at it blurs the trigger", async () => {
+    const onUnpublish = vi.fn();
+    render(
+      <OfferStatusActions
+        status="published"
+        isSubmitting={false}
+        canPublish
+        onSaveDraft={vi.fn()}
+        onPublish={vi.fn()}
+        onUnpublish={onUnpublish}
+      />,
+    );
+
+    const trigger = screen.getByLabelText("Więcej działań");
+    fireEvent.click(trigger);
+    const action = screen.getByRole("button", { name: "Cofnij publikację" });
+    fireEvent.pointerDown(action);
+    fireEvent.focusOut(trigger, { relatedTarget: null });
+    expect(action).toBeVisible();
+
+    fireEvent.click(action);
+    await waitFor(() => expect(onUnpublish).toHaveBeenCalledOnce());
+    fireEvent.pointerDown(document.body);
+    expect(action).not.toBeVisible();
   });
 
   it("runs the supplied preview action once and respects an active submission", async () => {

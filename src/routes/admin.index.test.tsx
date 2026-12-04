@@ -141,6 +141,28 @@ afterEach(() => {
 });
 
 describe("admin offer list route", () => {
+  it("filters offers locally by place and status", async () => {
+    const user = userEvent.setup();
+    mockedListAdminOffers.mockResolvedValue([
+      offer,
+      {
+        ...offer,
+        id: "offer-two",
+        slug: "livigno",
+        title: "Livigno",
+        location: "Włochy",
+        status: "published",
+      },
+    ]);
+    await renderAdminList();
+    expect(await screen.findByRole("heading", { name: "Livigno" })).toBeVisible();
+    await user.type(screen.getByRole("searchbox", { name: "Nazwa lub miejsce" }), "ericeira");
+    expect(screen.queryByRole("heading", { name: "Livigno" })).toBeNull();
+    expect(screen.getByRole("heading", { name: offer.title })).toBeVisible();
+    await user.selectOptions(screen.getByLabelText("Status"), "published");
+    expect(screen.getByText("Brak ofert pasujących do filtrów.")).toBeVisible();
+  });
+
   it("links the offers header to Portal", async () => {
     mockedListAdminOffers.mockResolvedValue([]);
 
@@ -204,7 +226,7 @@ describe("admin offer list route", () => {
     expect(
       await screen.findByRole("img", { name: `Zdjęcie główne: ${offer.title}` }),
     ).toHaveAttribute("src", "https://signed.example/hero.jpg");
-    expect(screen.getByText("Opublikowana")).toBeInTheDocument();
+    expect(within(screen.getByRole("article")).getByText("Opublikowana")).toBeVisible();
     expect(screen.getByRole("link", { name: /podgląd/i })).toHaveAttribute(
       "href",
       `/wyjazdy/${offer.slug}`,

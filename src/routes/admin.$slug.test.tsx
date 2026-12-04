@@ -424,6 +424,7 @@ describe("admin offer editor route", () => {
     mockedSetOfferStatus.mockResolvedValue(readyDraftOffer);
     await renderAdminEditor({ slug: readyPublishedOffer.slug });
     setValue("Tytuł wyjazdu", "");
+    await user.click(screen.getByLabelText("Więcej działań"));
     await user.click(screen.getByRole("button", { name: "Cofnij publikację" }));
     await waitFor(() =>
       expect(mockedSetOfferStatus).toHaveBeenCalledWith(readyPublishedOffer.id, "draft"),
@@ -702,6 +703,7 @@ describe("admin offer editor route", () => {
     const { queryClient } = await renderAdminEditor({ slug: publishedOffer.slug });
     const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
 
+    await user.click(screen.getByLabelText("Więcej działań"));
     await user.click(screen.getByRole("button", { name: "Cofnij publikację" }));
 
     await waitFor(() =>

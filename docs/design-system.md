@@ -106,9 +106,15 @@ their semantic colors. Hover never becomes a requirement for touch use.
 
 ### Admin CMS
 
-- Keep the editor calm, light, and functional: restrained surfaces, grouped
-  form fields, tabs for content categories, status badges, and explicit save or
-  publish actions.
+- Use the vertical section tabs in the desktop offer editor and the section
+  selector on narrow screens. Keep save and publication actions in the editor
+  header. Validation summaries open the relevant section and focus an invalid
+  control when available.
+- Use compact rows for repeatable price and insurance fields. Put secondary
+  details in collapsible groups and keep the main labels legible on narrow
+  screens. Accommodation uses the same disclosure pattern and shows photo
+  thumbnails in the assignment controls. Refresh those choices when the photo
+  manager reports a change, keeping pending form edits intact.
 - Retain the same rounded forms, warm palette, and typography, but do not use
   decorative hero treatment that slows operational work.
 - Keep destructive actions visually distinct and accessible; an icon alone is
