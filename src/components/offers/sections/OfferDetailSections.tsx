@@ -41,9 +41,9 @@ function Price({ value }: { value: ExtraPrice }) {
 }
 function PriceItems({ items }: { items: NonNullable<PublicOffer["content"]["mandatoryCosts"]> }) {
   return (
-    <ul className="mt-3 divide-y">
+    <ul className="mt-2 divide-y text-sm">
       {items.map((item, index) => (
-        <li key={index} className="flex flex-wrap justify-between gap-2 py-3">
+        <li key={index} className="flex flex-wrap justify-between gap-2 py-2">
           <div>
             <p className="font-semibold">{item.name}</p>
             {item.description && (
@@ -189,17 +189,17 @@ export function OfferDetailSections({
             ] as const
           ).map(([title, items]) =>
             items?.length ? (
-              <section key={title} className="mt-6 rounded-2xl border bg-card p-5">
+              <section key={title} className="mt-5 border-t border-border pt-4">
                 {title === "Opcje dodatkowe" ? (
                   <details className="sm:hidden">
-                    <summary className="cursor-pointer font-display text-2xl">{title}</summary>
+                    <summary className="cursor-pointer font-display text-xl">{title}</summary>
                     <PriceItems items={items} />
                   </details>
                 ) : (
-                  <h3 className="text-2xl">{title}</h3>
+                  <h3 className="text-xl">{title}</h3>
                 )}
                 <div className={title === "Opcje dodatkowe" ? "hidden sm:block" : ""}>
-                  {title === "Opcje dodatkowe" ? <h3 className="text-2xl">{title}</h3> : null}
+                  {title === "Opcje dodatkowe" ? <h3 className="text-xl">{title}</h3> : null}
                   <PriceItems items={items} />
                 </div>
               </section>
