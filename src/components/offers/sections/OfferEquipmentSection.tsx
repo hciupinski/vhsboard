@@ -7,7 +7,7 @@ const rentalImage = getLocalImage("rental/snowboards.jpg");
 
 export function OfferEquipmentSection() {
   return (
-    <div className="mt-6 grid gap-10 lg:grid-cols-2 lg:items-center">
+    <div className="mt-4 grid gap-10 lg:grid-cols-2 lg:items-start">
       <div className="space-y-4 text-start text-base text-muted-foreground">
         <p>
           Dobrze dobrany sprzęt to podstawa dobrej jazdy! W naszej wypożyczalni znajdziesz wyłącznie{" "}
