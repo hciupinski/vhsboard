@@ -233,6 +233,14 @@ CLI v3 defaults database commands to the local stack even after `supabase link`.
 Both migration steps explicitly select the linked production project:
 `supabase db push --remote --dry-run`, then `supabase db push --remote --yes`.
 The second command supplies the hosted-change confirmation required in CI.
+On `develop` only, if the dry run reports exactly the previously missed
+`20261203130000_transport_mode_descriptions.sql` as an out-of-order migration,
+the workflow repeats the dry run and push with `--include-all`. Any other
+out-of-order migration still stops the deployment for review. The later
+`20261204130000_reconcile_transport_accommodation.sql` preserves both transport
+mode descriptions and structured accommodation in the final validator. Keep
+migration timestamps ordered when merging parallel work; do not broaden the
+exception without checking the effects of every pending migration.
 The allowlisted branch-to-Environment mapping, expected project ref checks and
 database-before-frontend job dependency protect both environments. Review CLI release notes before changing the pin.
 After merging a workflow fix, use the deployment run for the new main commit;

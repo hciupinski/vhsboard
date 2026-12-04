@@ -102,8 +102,20 @@ jobs:
         run: |
           supabase --version
           supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
-          supabase db push --remote --dry-run
-          supabase db push --remote --yes
+          if output=$(supabase db push --remote --dry-run 2>&1); then
+            printf '%s\n' "$output"
+            supabase db push --remote --yes
+          else
+            printf '%s\n' "$output"
+            missing=$(printf '%s\n' "$output" | grep -E '^supabase/migrations/.*\.sql$' || true)
+            if [ "$GITHUB_REF" != 'refs/heads/develop' ] ||
+               [ "$missing" != 'supabase/migrations/20261203130000_transport_mode_descriptions.sql' ] ||
+               ! printf '%s\n' "$output" | grep -Fq 'Found local migration files to be inserted before the last migration on remote database.'; then
+              exit 1
+            fi
+            supabase db push --remote --include-all --dry-run
+            supabase db push --remote --include-all --yes
+          fi
 
   deploy-cloudflare:
     needs: [resolve-target, deploy-supabase]
