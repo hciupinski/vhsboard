@@ -84,7 +84,7 @@ export function RentalSection({ standalone = false }: { standalone?: boolean }) 
           {standalone ? (
             document ? (
               <Button asChild size="lg" className="mt-8 rounded-full">
-                <a href={document.signedUrl} target="_blank" rel="noopener noreferrer">
+                <a href="/dokumenty/oferta-wypozyczalni">
                   Zobacz ofertę i cennik <ArrowUpRight aria-hidden="true" />
                 </a>
               </Button>

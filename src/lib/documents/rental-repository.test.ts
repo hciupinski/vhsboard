@@ -4,6 +4,7 @@ const mocked = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), storage: { from:
 vi.mock("../supabase", () => ({ supabase: mocked }));
 import {
   getRentalDocument,
+  getPublicRentalDocument,
   replaceRentalDocument,
   removeRentalDocument,
 } from "./rental-repository";
@@ -18,7 +19,7 @@ const query = (data: unknown, error: unknown = null) => {
   q.eq.mockReturnValue(q);
   return q;
 };
-const storage = { upload: vi.fn(), remove: vi.fn(), createSignedUrl: vi.fn() };
+const storage = { upload: vi.fn(), remove: vi.fn(), createSignedUrl: vi.fn(), download: vi.fn() };
 beforeEach(() => {
   vi.spyOn(crypto, "randomUUID").mockReturnValue(id);
   mocked.storage.from.mockReturnValue(storage);
@@ -46,6 +47,16 @@ describe("portal rental document", () => {
       path,
       signedUrl: "https://example.test/offer.pdf",
     });
+  });
+  it("downloads the current PDF for the public preview", async () => {
+    const file = pdf();
+    mocked.from.mockReturnValue(query({ storage_path: path }));
+    storage.download.mockResolvedValue({ data: file, error: null });
+    expect(await getPublicRentalDocument()).toEqual({
+      document: { title: "Oferta wypożyczalni" },
+      file,
+    });
+    expect(storage.download).toHaveBeenCalledWith(path);
   });
   it("uploads before atomic replacement and removes the previous PDF", async () => {
     await replaceRentalDocument(pdf());
