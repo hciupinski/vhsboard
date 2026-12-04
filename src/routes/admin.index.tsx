@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Compass, ExternalLink, Pencil, Plus } from "lucide-react";
 import { Brand } from "@/components/Brand";
+import { adminSelectClassName, Input } from "@/components/admin/form-controls";
 import { AdminGuard, AdminSignOutButton } from "@/components/admin/AdminGuard";
 import { DeleteOfferDialog } from "@/components/admin/DeleteOfferDialog";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,9 @@ const archiveOffer = async (id: string) => {
 function AdminListContent() {
   const queryClient = useQueryClient();
   const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [kindFilter, setKindFilter] = useState("");
   const {
     data: offers = [],
     isPending,
@@ -88,6 +92,17 @@ function AdminListContent() {
   });
   const today = getTodayInWarsaw();
   const sortedOffers = useMemo(() => sortAdminOffers(offers, today), [offers, today]);
+  const searchTerm = search.trim().toLocaleLowerCase("pl-PL");
+  const visibleOffers = sortedOffers.filter((offer) => {
+    const finished = offer.status === "published" && isAdminOfferFinished(offer, today);
+    const status = finished ? "finished" : offer.status;
+    return (
+      (!statusFilter || status === statusFilter) &&
+      (!kindFilter || offer.offerKind === kindFilter) &&
+      (!searchTerm ||
+        `${offer.title} ${offer.location ?? ""}`.toLocaleLowerCase("pl-PL").includes(searchTerm))
+    );
+  });
   const heroImagePaths = useMemo(
     () => offers.flatMap(({ heroImagePath }) => (heroImagePath ? [heroImagePath] : [])),
     [offers],
@@ -138,23 +153,69 @@ function AdminListContent() {
               <Link to="/admin/portal">Portal</Link>
             </Button>
             <AdminSignOutButton />
-            <Button asChild size="sm" className="rounded-full">
-              <Link to="/admin/$slug" params={{ slug: "new" }}>
-                <Plus className="mr-1 size-4" /> Nowa oferta
-              </Link>
-            </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 py-10">
-        <h1 className="font-display text-4xl tracking-wide">Twoje oferty</h1>
-        <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          Każda oferta to jeden wpis: opis, cena, co jest i czego nie ma w cenie, plan dzień po dniu
-          i zdjęcia z poprzednich wyjazdów.
-        </p>
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-5 sm:py-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-4xl tracking-wide">Twoje oferty</h1>
+          <Button asChild>
+            <Link to="/admin/$slug" params={{ slug: "new" }}>
+              <Plus className="size-4" aria-hidden="true" /> Nowa oferta
+            </Link>
+          </Button>
+        </div>
 
-        <div className="mt-8 space-y-3">
+        {!isPending && !isError && offers.length > 0 ? (
+          <div
+            className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
+            role="search"
+            aria-label="Filtruj oferty"
+          >
+            <label className="col-span-2 grid gap-1 text-sm font-semibold sm:col-span-1">
+              Nazwa lub miejsce
+              <Input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1 text-sm font-semibold">
+              Status
+              <select
+                className={adminSelectClassName}
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+              >
+                <option value="">Wszystkie</option>
+                {Object.entries(statusLabels).map(([status, label]) => (
+                  <option key={status} value={status}>
+                    {label}
+                  </option>
+                ))}
+                <option value="finished">Zakończona</option>
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm font-semibold">
+              Rodzaj oferty
+              <select
+                className={adminSelectClassName}
+                value={kindFilter}
+                onChange={(event) => setKindFilter(event.target.value)}
+              >
+                <option value="">Wszystkie</option>
+                {Object.entries(offerKindLabels).map(([kind, label]) => (
+                  <option key={kind} value={kind}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        ) : null}
+
+        <div className="mt-5 divide-y divide-border/70">
           {archiveError ? (
             <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
               {archiveError}
@@ -187,12 +248,12 @@ function AdminListContent() {
               </Button>
             </div>
           ) : null}
-          {sortedOffers.map((o) => (
+          {visibleOffers.map((o) => (
             <article
               key={o.id}
-              className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-background p-4 sm:flex-row sm:items-center"
+              className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-4 sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:gap-x-4"
             >
-              <div className="h-24 w-full overflow-hidden rounded-xl bg-muted sm:h-20 sm:w-32">
+              <div className="h-14 w-full overflow-hidden rounded-lg bg-muted sm:h-16">
                 {o.heroImagePath && signedImageUrls.get(o.heroImagePath) ? (
                   <img
                     src={signedImageUrls.get(o.heroImagePath)}
@@ -211,7 +272,7 @@ function AdminListContent() {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-display text-xl tracking-wide">
+                  <h2 className="min-w-0 wrap-break-word text-base font-semibold">
                     {o.title || "Oferta bez tytułu"}
                   </h2>
                   <Badge
@@ -233,7 +294,7 @@ function AdminListContent() {
                   </Badge>
                 </div>
                 <p className="mt-1 truncate text-sm text-muted-foreground">{o.location}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 wrap-anywhere text-xs text-muted-foreground">
                   Zaktualizowano{" "}
                   <time dateTime={o.updatedAt}>
                     {updatedAtFormatter.format(new Date(o.updatedAt))}
@@ -243,7 +304,7 @@ function AdminListContent() {
                   {o.slug}
                 </p>
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:justify-end">
                 {o.status === "published" && o.offerKind === "trip" ? (
                   <Button asChild size="sm" variant="outline" className="rounded-full">
                     <Link to="/wyjazdy/$slug" params={{ slug: o.slug }}>
@@ -275,6 +336,11 @@ function AdminListContent() {
               </div>
             </article>
           ))}
+          {!isPending && !isError && offers.length > 0 && visibleOffers.length === 0 ? (
+            <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+              Brak ofert pasujących do filtrów.
+            </p>
+          ) : null}
           {!isPending && !isError && offers.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
               Nie ma jeszcze ofert. Zacznij od nowej.

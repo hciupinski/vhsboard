@@ -18,3 +18,6 @@ export const Textarea = React.forwardRef<
   <BaseTextarea ref={ref} className={cn("bg-card", className)} {...props} />
 ));
 Textarea.displayName = "Textarea";
+
+export const adminSelectClassName =
+  "h-9 w-full min-w-0 rounded-lg border border-input bg-card px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 aria-invalid:border-destructive";
