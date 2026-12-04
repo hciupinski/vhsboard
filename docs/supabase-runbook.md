@@ -173,6 +173,10 @@ jednego zdjęcia; wyłączenie zachowuje treść i przypisania. Starszy CMS nie 
 nadpisać nowej struktury. Test `supabase/tests/offer_accommodation_houses.sql`
 uruchamiaj na lokalnej lub jednorazowej bazie wraz z testami bezpieczeństwa CMS.
 
+Migracja `20261204140000_reconcile_price_items_accommodation.sql` przywraca
+zgodność pozycji ceny z obiektami zakwaterowania przy walidacji publikacji.
+Stosuj ją po migracjach kosztów i obiektów; nie zmienia zapisanych ofert.
+
 ## PDF wypożyczalni
 
 Ta sama migracja tworzy singleton `portal_rental_document` (`id = 1`), osobny
