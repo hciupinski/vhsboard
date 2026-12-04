@@ -51,15 +51,14 @@ describe("RentalSection", () => {
       .parentElement!.querySelectorAll("p")
       .forEach((paragraph) => expect(paragraph).not.toHaveClass("max-lg:text-justify"));
   });
-  it("opens the available offer in a new tab", async () => {
+  it("links the available offer to the site PDF preview", async () => {
     getRentalDocument.mockResolvedValue({
       path: "documents/test.pdf",
       signedUrl: "https://example.test/oferta.pdf",
     });
     renderSection(true);
     const link = await screen.findByRole("link", { name: /Zobacz ofertę i cennik/ });
-    expect(link).toHaveAttribute("href", "https://example.test/oferta.pdf");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveAttribute("href", "/dokumenty/oferta-wypozyczalni");
+    expect(link).not.toHaveAttribute("target");
   });
 });

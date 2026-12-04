@@ -5,6 +5,7 @@ import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { Button } from "@/components/ui/button";
 import { getPublicContactDocument } from "@/lib/documents/repository";
+import { getPublicRentalDocument } from "@/lib/documents/rental-repository";
 import { createPageMetadata } from "@/lib/seo";
 
 export const Route = createFileRoute("/dokumenty/$id")({
@@ -20,9 +21,10 @@ export const Route = createFileRoute("/dokumenty/$id")({
 
 function DocumentPage() {
   const { id } = Route.useParams();
+  const isRental = id === "oferta-wypozyczalni";
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["public-document", id],
-    queryFn: () => getPublicContactDocument(id),
+    queryFn: () => (isRental ? getPublicRentalDocument() : getPublicContactDocument(id)),
     retry: false,
   });
   const [url, setUrl] = useState<string | null>(null);
@@ -39,9 +41,15 @@ function DocumentPage() {
     <div className="flex min-h-[100dvh] flex-col bg-background">
       <PublicHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-12">
-        <Link to="/kontakt" hash="dokumenty" className="underline underline-offset-4">
-          Wróć do dokumentów
-        </Link>
+        {isRental ? (
+          <Link to="/wypozyczalnia" className="underline underline-offset-4">
+            Wróć do wypożyczalni
+          </Link>
+        ) : (
+          <Link to="/kontakt" hash="dokumenty" className="underline underline-offset-4">
+            Wróć do dokumentów
+          </Link>
+        )}
         {isPending ? (
           <p role="status" className="mt-8">
             Ładowanie dokumentu…

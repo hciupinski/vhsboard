@@ -6,13 +6,18 @@ import { routeTree } from "@/routeTree.gen";
 
 const getDocument = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/documents/repository", () => ({ getPublicContactDocument: getDocument }));
+const getRentalFile = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/documents/rental-repository", () => ({
+  getPublicRentalDocument: getRentalFile,
+  getRentalDocument: vi.fn(),
+}));
 const id = "123e4567-e89b-12d3-a456-426614174000";
-const setup = async () => {
+const setup = async (documentId = id) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    history: createMemoryHistory({ initialEntries: [`/dokumenty/${id}`] }),
+    history: createMemoryHistory({ initialEntries: [`/dokumenty/${documentId}`] }),
   });
   await router.load();
   const rendered = render(<RouterProvider router={router} />);
@@ -22,6 +27,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   getDocument.mockReset();
+  getRentalFile.mockReset();
 });
 
 it("shows the PDF and download link and releases its object URL", async () => {
@@ -54,4 +60,24 @@ it("retries after a download error", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Spróbuj ponownie" }));
   await waitFor(() => expect(screen.getByText("Nie znaleziono dokumentu.")).toBeVisible());
   expect(getDocument).toHaveBeenCalledTimes(2);
+});
+
+it("shows the rental offer in the document preview with a return link", async () => {
+  getRentalFile.mockResolvedValue({
+    document: { title: "Oferta wypożyczalni" },
+    file: new Blob(["pdf"], { type: "application/pdf" }),
+  });
+  URL.createObjectURL = vi.fn(() => "blob:rental");
+  URL.revokeObjectURL = vi.fn();
+  await setup("oferta-wypozyczalni");
+  expect(await screen.findByRole("heading", { name: "Oferta wypożyczalni" })).toBeVisible();
+  expect(screen.getByLabelText("Podgląd dokumentu Oferta wypożyczalni")).toHaveAttribute(
+    "data",
+    "blob:rental",
+  );
+  expect(screen.getByRole("link", { name: "Wróć do wypożyczalni" })).toHaveAttribute(
+    "href",
+    "/wypozyczalnia",
+  );
+  expect(screen.getByRole("link", { name: "Pobierz PDF" })).toHaveAttribute("href", "blob:rental");
 });

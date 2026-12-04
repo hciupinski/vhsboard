@@ -29,6 +29,17 @@ export async function getRentalDocument(): Promise<RentalDocument | null> {
   return { path, signedUrl: url.toString() };
 }
 
+export async function getPublicRentalDocument(): Promise<{
+  document: { title: string };
+  file: Blob;
+} | null> {
+  const rental = await getRentalDocument();
+  if (!rental) return null;
+  const { data, error } = await supabase.storage.from(BUCKET).download(rental.path);
+  if (error || !data) throw new Error("Nie udało się pobrać oferty wypożyczalni.");
+  return { document: { title: "Oferta wypożyczalni" }, file: data };
+}
+
 async function cleanup(path: string | null) {
   if (!path || !isDocumentPath(path)) return;
   try {
