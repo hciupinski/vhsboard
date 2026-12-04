@@ -65,6 +65,7 @@
 /wypozyczalnia-snb-2/ /wypozyczalnia/ 301
 /wypozyczalnia-snb-2 /wypozyczalnia/ 301
 /trips/:slug /wyjazdy/:slug 301
+/dokumenty/:id /_shell/app 200
 /wyjazdy/:slug /_shell/app 200
 /obozy/:slug /_shell/app 200
 /admin /_shell/admin 200

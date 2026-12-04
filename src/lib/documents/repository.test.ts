@@ -12,6 +12,8 @@ import {
   DocumentCleanupPendingError,
   deleteContactDocument,
   listPublicContactDocuments,
+  listAdminContactDocuments,
+  getPublicContactDocument,
   reorderContactDocuments,
   retryContactDocumentObjectCleanup,
   uploadContactDocument,
@@ -94,9 +96,31 @@ describe("contact document repository", () => {
     ).rejects.toThrow("Nie udało się zmienić kolejności");
   });
 
-  it("lists metadata with a readable signed URL", async () => {
+  it("lists public metadata without signing storage URLs", async () => {
     mockedSupabase.from.mockReturnValue(query({ data: [row], error: null }));
-    await expect(listPublicContactDocuments()).resolves.toEqual([
+    const result = await listPublicContactDocuments();
+    expect(result[0]?.signedUrl).toBeNull();
+    expect(mockedSupabase.storage.from).not.toHaveBeenCalled();
+  });
+
+  it("loads a document by record UUID and downloads its stored path", async () => {
+    const q = query({ data: row, error: null });
+    const file = new Blob(["pdf"], { type: "application/pdf" });
+    const download = vi.fn().mockResolvedValue({ data: file, error: null });
+    mockedSupabase.from.mockReturnValue(q);
+    mockedSupabase.storage.from.mockReturnValue({ download });
+    await expect(getPublicContactDocument(documentId)).resolves.toMatchObject({
+      document: { id: documentId },
+      file,
+    });
+    expect(q.eq).toHaveBeenCalledWith("id", documentId);
+    expect(download).toHaveBeenCalledWith(path);
+    await expect(getPublicContactDocument("invalid")).resolves.toBeNull();
+  });
+
+  it("lists admin metadata with a readable signed URL", async () => {
+    mockedSupabase.from.mockReturnValue(query({ data: [row], error: null }));
+    await expect(listAdminContactDocuments()).resolves.toEqual([
       {
         id: documentId,
         title: "Regulamin",

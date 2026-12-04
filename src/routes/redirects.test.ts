@@ -7,8 +7,9 @@ describe("Cloudflare Pages redirects", () => {
   it("serves dynamic details and CMS through separate SPA shells", () => {
     const redirects = readFileSync(resolve(process.cwd(), "public/_redirects"), "utf8");
 
-    expect(redirects.trim().split("\n").slice(-5)).toEqual([
+    expect(redirects.trim().split("\n").slice(-6)).toEqual([
       "/trips/:slug /wyjazdy/:slug 301",
+      "/dokumenty/:id /_shell/app 200",
       "/wyjazdy/:slug /_shell/app 200",
       "/obozy/:slug /_shell/app 200",
       "/admin /_shell/admin 200",
