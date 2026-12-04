@@ -145,8 +145,11 @@ they ended within one rolling calendar month, including the boundary date:
 for example, on 6 November the boundary is 6 October. When the preceding month
 is shorter, the boundary uses its last day. The homepage shows
 at most six cards and omits offers without a start date. Category lists show
-all eligible offers and keep undated offers after dated unfinished ones.
-Ties use Polish title and ID. Finished cards are grey and do not link to details;
+all eligible offers. The `/wyjazdy` list combines trips with camps that have
+an upcoming or ongoing term; finished and undated camps are excluded. Trips
+without dates remain after dated unfinished offers. Each offer kind is fetched
+independently, so a failed request can be retried while available offers remain
+visible. Ties use Polish title and ID. Finished cards are grey and do not link to details;
 ongoing cards remain linked and show `W trakcie` instead of `Ostatnie miejsca`.
 
 Camp summaries include only projected dates for up to two terms, without loading
