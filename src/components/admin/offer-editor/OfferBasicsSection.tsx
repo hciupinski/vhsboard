@@ -40,9 +40,9 @@ export function OfferBasicsSection({
   return (
     <fieldset
       disabled={disabled}
-      className="space-y-6 rounded-2xl border border-border/70 bg-background p-6"
+      className="space-y-4 rounded-xl border border-border/70 bg-background p-4 sm:p-5"
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
         <Field id="offer-kind" label="Rodzaj oferty" error={errors["offerKind"]}>
           <Select
             value={offerKind}

@@ -1,6 +1,7 @@
-import { render, screen, fireEvent } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { OfferAccommodationSection } from "./OfferAccommodationSection";
+import { listOfferImages } from "@/lib/images/repository";
 import { sectionOffer } from "@/lib/offers/__fixtures__/sections";
 
 vi.mock("@/lib/images/repository", () => ({
@@ -15,6 +16,8 @@ vi.mock("@/lib/images/repository", () => ({
     },
   ]),
 }));
+
+afterEach(cleanup);
 
 describe("accommodation editor", () => {
   it("can add another house without discarding existing accommodation", () => {
@@ -37,6 +40,61 @@ describe("accommodation editor", () => {
       }),
     );
   });
+  it("shows a newly uploaded photo when the accommodation media update arrives", async () => {
+    const offer = sectionOffer("trip");
+    offer.content.accommodation = {
+      enabled: true,
+      description: "",
+      houses: [{ id: "house-1", name: "Domek", description: "", imageIds: [] }],
+      surcharges: [],
+    };
+    vi.mocked(listOfferImages).mockResolvedValueOnce([]);
+    const props = {
+      offerId: "offer",
+      content: offer.content,
+      errors: {},
+      disabled: false,
+      onChange: vi.fn(),
+    };
+    const { rerender } = render(<OfferAccommodationSection {...props} />);
+    expect(await screen.findByText("Brak zdjęć do wyboru.")).toBeVisible();
+    rerender(<OfferAccommodationSection {...props} imageRevision={1} />);
+    expect(await screen.findByRole("checkbox", { name: "Taras" })).toBeEnabled();
+    expect(props.onChange).not.toHaveBeenCalled();
+  });
+
+  it("lets a draft clear an unsaved assignment after its photo is deleted", async () => {
+    const offer = sectionOffer("trip");
+    offer.content.accommodation = {
+      enabled: true,
+      description: "",
+      houses: [{ id: "house-1", name: "Domek", description: "", imageIds: ["photo"] }],
+      surcharges: [],
+    };
+    const props = {
+      offerId: "offer",
+      content: offer.content,
+      errors: {},
+      disabled: false,
+      onChange: vi.fn(),
+    };
+    const { rerender } = render(<OfferAccommodationSection {...props} />);
+    expect(await screen.findByRole("checkbox", { name: "Taras" })).toBeChecked();
+    vi.mocked(listOfferImages).mockResolvedValueOnce([]);
+    rerender(<OfferAccommodationSection {...props} imageRevision={1} />);
+    const clear = await screen.findByRole("button", {
+      name: "Usuń przypisanie brakującego zdjęcia",
+    });
+    fireEvent.click(clear);
+    expect(props.onChange).toHaveBeenLastCalledWith({
+      ...offer.content,
+      accommodation: {
+        ...offer.content.accommodation,
+        houses: [{ id: "house-1", name: "Domek", description: "", imageIds: [] }],
+      },
+    });
+  });
+
   it("prevents assigning one photo to two houses and shows field errors", async () => {
     const offer = sectionOffer("trip");
     offer.content.accommodation = {

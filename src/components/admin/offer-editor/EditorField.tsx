@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Textarea } from "@/components/admin/form-controls";
+import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 
 type FieldProps = {
@@ -8,6 +9,7 @@ type FieldProps = {
   hint?: string | undefined;
   characterCount?: { value: string; max: number } | undefined;
   error?: string | undefined;
+  repeatedLabel?: boolean;
   children: ReactNode;
 };
 export function CharacterCounter({ value, max }: { value: string; max: number }) {
@@ -16,17 +18,41 @@ export function CharacterCounter({ value, max }: { value: string; max: number })
   );
 }
 
-export function EditorField({ id, label, hint, characterCount, error, children }: FieldProps) {
+export function EditorField({
+  id,
+  label,
+  hint,
+  characterCount,
+  error,
+  repeatedLabel,
+  children,
+}: FieldProps) {
   return (
-    <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-3">
+    <div className="group/field min-w-0 space-y-1">
+      <div
+        className={cn(
+          "flex flex-wrap items-baseline justify-between gap-x-2",
+          repeatedLabel && "sm:sr-only",
+        )}
+      >
         <Label htmlFor={id} className="text-sm font-semibold">
           {label}
         </Label>
-        <span className="flex shrink-0 gap-2 text-xs text-muted-foreground">
-          {hint ? <span>{hint}</span> : null}
-          {characterCount ? <CharacterCounter {...characterCount} /> : null}
-        </span>
+        {hint || characterCount ? (
+          <span className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+            {hint ? <span>{hint}</span> : null}
+            {characterCount ? (
+              <span
+                className={cn(
+                  characterCount.value.length < characterCount.max * 0.85 &&
+                    "opacity-0 group-focus-within/field:opacity-100",
+                )}
+              >
+                <CharacterCounter {...characterCount} />
+              </span>
+            ) : null}
+          </span>
+        ) : null}
       </div>
       {children}
       {error ? (
