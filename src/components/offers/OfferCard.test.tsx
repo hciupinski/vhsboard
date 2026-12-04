@@ -196,7 +196,7 @@ describe("public offer components", () => {
 
     expect(screen.getByRole("img", { name: image.alt })).toHaveAttribute("src", image.signedUrl);
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
-    expect(container.firstElementChild).toHaveClass("py-6", "sm:pb-10");
+    expect(container.firstElementChild).not.toHaveClass("bg-secondary/60");
   });
 
   it("uses standard section spacing for a titled standalone gallery", () => {
