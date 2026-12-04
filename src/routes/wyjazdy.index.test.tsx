@@ -6,7 +6,8 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { FunctionComponent } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -19,8 +20,11 @@ const { mockedListPublishedOffers } = vi.hoisted(() => ({
   mockedListPublishedOffers: vi.fn(),
 }));
 
-vi.mock("@/lib/offers/public-repository", () => ({
-  listPublishedOffers: mockedListPublishedOffers,
+vi.mock("@/lib/offers/query-options", () => ({
+  publishedOffersQueryOptions: (kind: string) => ({
+    queryKey: ["published-offers", kind],
+    queryFn: () => mockedListPublishedOffers(kind),
+  }),
 }));
 
 const publicSiteEnv = {
@@ -80,8 +84,12 @@ const publishedOffers: PublicOffer[] = [
       terms: [],
     },
     location: "Wrocław",
-    startDate: "2026-07-06",
-    endDate: "2026-07-10",
+    startDate: "2000-07-06",
+    endDate: "2000-07-10",
+    campTermDates: [
+      { startDate: "2000-07-06", endDate: "2000-07-10" },
+      { startDate: "2099-05-06", endDate: "2099-05-10" },
+    ],
     durationDays: 5,
     groupSizeMin: 8,
     groupSizeMax: 12,
@@ -148,13 +156,15 @@ describe("trips list route", () => {
   });
   it("renders all ten upcoming trips", async () => {
     const base = publishedOffers[0]!;
-    mockedListPublishedOffers.mockResolvedValue(
-      Array.from({ length: 10 }, (_, i) => ({
-        ...base,
-        id: `trip-${i}`,
-        slug: `trip-${i}`,
-        title: `TEST wyjazd ${i}`,
-      })),
+    mockedListPublishedOffers.mockImplementation(async (kind: string) =>
+      kind === "trip"
+        ? Array.from({ length: 10 }, (_, i) => ({
+            ...base,
+            id: `trip-${i}`,
+            slug: `trip-${i}`,
+            title: `TEST wyjazd ${i}`,
+          }))
+        : [],
     );
     await renderTripsPage();
     expect(await screen.findAllByRole("heading", { level: 3, name: /TEST wyjazd/ })).toHaveLength(
@@ -171,8 +181,25 @@ describe("trips list route", () => {
     expect(TripsRoute.options.loader).toBeUndefined();
   });
 
+  it("retains trips when camps fail and retries the failed request", async () => {
+    mockedListPublishedOffers.mockImplementation(async (kind: string) => {
+      if (kind === "day_camp") throw new Error("offline");
+      return publishedOffers.filter((offer) => offer.offerKind === kind);
+    });
+    await renderTripsPage();
+    expect(await screen.findByRole("link", { name: /Surfing w Portugalii/ })).toBeVisible();
+    expect(await screen.findByRole("alert")).toBeVisible();
+    mockedListPublishedOffers.mockImplementation(async (kind: string) =>
+      publishedOffers.filter((offer) => offer.offerKind === kind),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }));
+    expect(await screen.findByRole("link", { name: /Obóz wakeboardowy/ })).toBeVisible();
+  });
+
   it("loads published offers on the dedicated /wyjazdy page", async () => {
-    mockedListPublishedOffers.mockResolvedValue(publishedOffers);
+    mockedListPublishedOffers.mockImplementation(async (kind: string) =>
+      publishedOffers.filter((offer) => offer.offerKind === kind),
+    );
 
     await renderTripsPage();
 
@@ -186,7 +213,14 @@ describe("trips list route", () => {
     expect(
       await screen.findByRole("heading", { name: "Surfing w Portugalii" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Obóz wakeboardowy" })).not.toBeInTheDocument();
+    const campLink = await screen.findByRole("link", { name: /Obóz wakeboardowy/ });
+    const tripLink = screen.getByRole("link", { name: /Surfing w Portugalii/ });
+    expect(campLink).toHaveAttribute("href", "/obozy/wake-lato");
+    expect(tripLink).toHaveAttribute("href", "/wyjazdy/surf-portugal");
+    expect(within(campLink).getByText("Obóz")).toBeVisible();
+    expect(
+      campLink.compareDocumentPosition(tripLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     expect(
       screen.getByText(

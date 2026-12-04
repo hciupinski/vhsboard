@@ -13,9 +13,11 @@ const activityLabels: Record<PublicOffer["activity"], string> = {
 export function OfferCard({
   offer,
   alwaysShowAction = false,
+  showKind = false,
 }: {
   offer: PublicOffer;
   alwaysShowAction?: boolean;
+  showKind?: boolean;
 }) {
   const { isFinished, isOngoing, showLastPlacesBadge } = getOfferCardStatus(offer);
   const locationAndDate = [offer.location.trim(), formatTripDates(offer.startDate, offer.endDate)]
@@ -48,6 +50,11 @@ export function OfferCard({
           <span className="rounded-full bg-primary px-3 py-1 text-xs font-semibold uppercase tracking-widest text-primary-foreground shadow-sm">
             {activityLabels[offer.activity]}
           </span>
+          {showKind && offer.offerKind === "day_camp" && (
+            <span className="rounded-full bg-background px-3 py-1 text-xs font-semibold uppercase tracking-widest text-foreground shadow-sm">
+              Obóz
+            </span>
+          )}
           {showLastPlacesBadge && (
             <span className="rounded-full bg-background px-3 py-1 text-xs font-semibold uppercase tracking-widest text-foreground shadow-sm">
               Ostatnie miejsca

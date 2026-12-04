@@ -101,9 +101,7 @@ export function ContactDocuments() {
       </h2>
       {([...Object.entries(documentCategories), ["", "Pozostałe dokumenty"]] as const).map(
         ([category, label]) => {
-          const documents = data.filter(
-            (document) => (document.category ?? "") === category && document.signedUrl,
-          );
+          const documents = data.filter((document) => (document.category ?? "") === category);
           if (!documents.length) return null;
           return (
             <section key={category} className="mt-5">
@@ -112,7 +110,7 @@ export function ContactDocuments() {
                 {documents.map((document) => (
                   <li key={document.id}>
                     <a
-                      href={document.signedUrl!}
+                      href={`/dokumenty/${document.id}`}
                       target="_blank"
                       rel="noreferrer"
                       className="underline decoration-1 underline-offset-4 hover:text-foreground winter:hover:text-interaction focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

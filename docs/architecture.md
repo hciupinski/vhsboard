@@ -145,8 +145,11 @@ they ended within one rolling calendar month, including the boundary date:
 for example, on 6 November the boundary is 6 October. When the preceding month
 is shorter, the boundary uses its last day. The homepage shows
 at most six cards and omits offers without a start date. Category lists show
-all eligible offers and keep undated offers after dated unfinished ones.
-Ties use Polish title and ID. Finished cards are grey and do not link to details;
+all eligible offers. The `/wyjazdy` list combines trips with camps that have
+an upcoming or ongoing term; finished and undated camps are excluded. Trips
+without dates remain after dated unfinished offers. Each offer kind is fetched
+independently, so a failed request can be retried while available offers remain
+visible. Ties use Polish title and ID. Finished cards are grey and do not link to details;
 ongoing cards remain linked and show `W trakcie` instead of `Ostatnie miejsca`.
 
 Camp summaries include only projected dates for up to two terms, without loading
@@ -356,3 +359,5 @@ RPC response must never cause deletion of a referenced new map. Normal private
 Storage, signed URL TTL and RLS boundaries apply.
 
 Oferty mogą zawierać uporządkowane pozycje obowiązkowych dopłat, opcji dodatkowych i zwrotnych kaucji. Każda pozycja ma nazwę, opis, kwotę i walutę PLN albo EUR; ujemne kwoty są dostępne tylko w opcjach dodatkowych. Historyczna lista „Poza ceną” pozostaje niezależna.
+
+Dokumenty kontaktowe mają publiczny podgląd pod `/dokumenty/:id` (UUID rekordu). Przeglądarka pobiera metadane i plik z Supabase zgodnie z RLS; link do podglądu pozostaje stały przez czas istnienia rekordu.

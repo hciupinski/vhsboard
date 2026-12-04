@@ -10,6 +10,7 @@ describe("Cloudflare Pages static configuration", () => {
     expect(page).toMatch(/<meta name="robots" content="noindex, nofollow"/);
     expect(page).toContain("Nie znaleziono strony");
     expect(page).toContain('href="/wyjazdy"');
+    expect(redirects).toContain("/dokumenty/:id /_shell/app 200");
     expect(redirects).toContain("/wyjazdy/:slug /_shell/app 200");
     expect(redirects).toContain("/obozy/:slug /_shell/app 200");
     expect(redirects).toContain("/admin/* /_shell/admin 200");
