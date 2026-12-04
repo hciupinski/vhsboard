@@ -9,7 +9,6 @@ import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicJsonLd } from "@/components/seo/PublicJsonLd";
 import { tripFaqItems } from "@/lib/faq";
 import { publishedOffersQueryOptions } from "@/lib/offers/query-options";
-import type { TripOffer } from "@/lib/offers/types";
 import { SOCIAL_IMAGES } from "@/lib/social-images";
 import { createPageMetadata } from "@/lib/seo";
 
@@ -25,12 +24,9 @@ export const Route = createFileRoute("/wyjazdy/")({
 });
 
 function TripsPage() {
-  const {
-    data: offers = [],
-    isPending,
-    isError,
-    refetch,
-  } = useQuery(publishedOffersQueryOptions());
+  const trips = useQuery(publishedOffersQueryOptions("trip"));
+  const camps = useQuery(publishedOffersQueryOptions("day_camp"));
+  const offers = [...(trips.data ?? []), ...(camps.data ?? [])];
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">
@@ -49,10 +45,13 @@ function TripsPage() {
           </p>
           <h2 className="mt-12 text-3xl leading-none sm:text-4xl">AKTUALNE KIERUNKI</h2>
           <OfferListState
-            offers={offers.filter((offer): offer is TripOffer => offer.offerKind === "trip")}
-            isPending={isPending}
-            isError={isError}
-            onRetry={() => void refetch()}
+            offers={offers}
+            isPending={offers.length === 0 && (trips.isPending || camps.isPending)}
+            isError={trips.isError || camps.isError}
+            onRetry={() => {
+              if (trips.isError) void trips.refetch();
+              if (camps.isError) void camps.refetch();
+            }}
           />
         </section>
         <RentalSection />
