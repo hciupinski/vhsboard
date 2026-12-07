@@ -13,7 +13,7 @@ import { OfferCard } from "./OfferCard";
 import { OfferFacts } from "./OfferFacts";
 import { OfferGallery } from "./OfferGallery";
 import { OfferListState } from "./OfferListState";
-import type { OfferImage, TripOffer } from "@/lib/offers/types";
+import type { OfferImage, PublicOffer, TripOffer } from "@/lib/offers/types";
 
 const offer: TripOffer = {
   id: "a0f8e810-1df3-42d9-90df-2a1a69ad9a2c",
@@ -48,7 +48,7 @@ const image: OfferImage = {
   signedUrl: "https://signed.example/gallery.jpg",
 };
 
-const renderOfferCard = async (cardOffer: TripOffer) => {
+const renderOfferCard = async (cardOffer: PublicOffer) => {
   const rootRoute = createRootRoute();
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -72,17 +72,65 @@ describe("public offer components", () => {
   it("shows only the selected trip facts on the image card", async () => {
     await renderOfferCard({ ...offer, heroImageUrl: null });
 
+    expect(screen.getByText("Ericeira, Portugalia")).toBeInTheDocument();
     expect(screen.getByText("12–18 czerwca 2099")).toBeInTheDocument();
     expect(screen.getByText("Surf")).toBeInTheDocument();
     expect(screen.getByText(/3100\s*zł/)).toBeInTheDocument();
     expect(screen.getByText("Sprawdź szczegóły")).toBeInTheDocument();
-    expect(screen.queryByText("Ericeira, Portugalia")).not.toBeInTheDocument();
-    expect(screen.queryByText("7 dni · 12–18 osób")).not.toBeInTheDocument();
+    expect(screen.queryByText("7 dni | 12–18 osób")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /atlantycki tydzień surfingu/i })).toHaveAttribute(
       "href",
       "/wyjazdy/atlantic-surf-week",
     );
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("shows a camp location and date in its link", async () => {
+    await renderOfferCard({
+      ...offer,
+      offerKind: "day_camp",
+      activity: "wake",
+      location: "Warszawa",
+      content: {
+        paragraphs: [],
+        highlights: [],
+        included: [],
+        excluded: [],
+        dayProgram: [],
+        venueDescription: "",
+        parentInfo: { ageRange: "", supervision: "", safety: "" },
+        terms: [],
+      },
+    });
+
+    expect(screen.getByText("Warszawa")).toBeInTheDocument();
+    expect(screen.getByText("12–18 czerwca 2099")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /obozu.*Warszawa.*12–18 czerwca 2099/ }),
+    ).toHaveAttribute("href", "/obozy/atlantic-surf-week");
+  });
+
+  it("includes the location and date in the link's accessible name", async () => {
+    await renderOfferCard(offer);
+
+    expect(
+      screen.getByRole("link", { name: /Ericeira, Portugalia.*12–18 czerwca 2099/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("omits an empty location and preserves the missing-date message", async () => {
+    await renderOfferCard({ ...offer, location: "  ", startDate: null, endDate: null });
+
+    expect(screen.getByText("Termin wkrótce")).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAccessibleName(/Termin wkrótce/);
+    expect(screen.getByRole("link")).not.toHaveAccessibleName(/\|/);
+  });
+
+  it("allows a long location to wrap", async () => {
+    const location = "BardzoDługaNazwaMiejscowościKtóraMusiZmieścićSięNaWąskimEkranie";
+    await renderOfferCard({ ...offer, location });
+
+    expect(screen.getByText(location)).toHaveClass("break-words");
   });
 
   it("makes the entire trip card one link to its public detail", async () => {
@@ -148,7 +196,7 @@ describe("public offer components", () => {
 
     expect(screen.getByRole("img", { name: image.alt })).toHaveAttribute("src", image.signedUrl);
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
-    expect(container.firstElementChild).toHaveClass("py-6", "sm:pb-10");
+    expect(container.firstElementChild).not.toHaveClass("bg-secondary/60");
   });
 
   it("uses standard section spacing for a titled standalone gallery", () => {

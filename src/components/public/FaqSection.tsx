@@ -44,36 +44,42 @@ export function FaqSection({
             "Zebraliśmy najważniejsze informacje, żeby łatwiej było wybrać właściwy termin i ruszyć w drogę."}
         </p>
         <Accordion type="single" collapsible className="mt-8 border-t border-border">
-          {items.map(({ question, answer, link }, index) => (
+          {items.map(({ question, answer, links = [] }, index) => (
             <AccordionItem key={question} value={`faq-${index}`} className="border-border">
               <AccordionTrigger className="py-5 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:text-xl">
                 {question}
               </AccordionTrigger>
-              <AccordionContent className="max-w-3xl space-y-4 text-base leading-relaxed text-muted-foreground text-justify lg:text-lg">
+              <AccordionContent className="max-w-3xl space-y-4 text-base leading-relaxed text-muted-foreground text-start lg:text-justify lg:text-lg">
                 {answer
                   .split(/\n\s*\n/)
                   .map((paragraph) => paragraph.trim())
                   .filter(Boolean)
                   .map((paragraph, paragraphIndex) => {
-                    const linkIndex = link ? paragraph.indexOf(link.text) : -1;
+                    const matches = links
+                      .map((link) => ({ ...link, index: paragraph.indexOf(link.text) }))
+                      .filter(({ index }) => index >= 0)
+                      .sort((a, b) => a.index - b.index);
+                    let cursor = 0;
                     return (
                       <p key={`${question}-${paragraphIndex}`}>
-                        {link && linkIndex >= 0 ? (
-                          <>
-                            {paragraph.slice(0, linkIndex)}
-                            <a
-                              className="text-primary underline underline-offset-4 hover:text-interaction focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                              href={link.href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {link.text}
-                            </a>
-                            {paragraph.slice(linkIndex + link.text.length)}
-                          </>
-                        ) : (
-                          paragraph
-                        )}
+                        {matches.map(({ text, href, external, index }) => {
+                          const precedingText = paragraph.slice(cursor, index);
+                          cursor = index + text.length;
+                          return (
+                            <span key={href}>
+                              {precedingText}
+                              <a
+                                className="text-primary underline underline-offset-4 hover:text-interaction focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                href={href}
+                                target={external ? "_blank" : undefined}
+                                rel={external ? "noopener noreferrer" : undefined}
+                              >
+                                {text}
+                              </a>
+                            </span>
+                          );
+                        })}
+                        {paragraph.slice(cursor)}
                       </p>
                     );
                   })}

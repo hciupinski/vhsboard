@@ -13,7 +13,7 @@ export function OfferValidationSummary({ title, tabs }: { title: string; tabs: V
   return (
     <section
       aria-label={title}
-      className="mt-4 rounded-2xl border border-destructive/25 bg-destructive/5 p-4"
+      className="mb-4 rounded-2xl border border-destructive/25 bg-destructive/5 p-4"
     >
       <p className="text-sm font-semibold">{title}</p>
       <ul className="mt-2 grid gap-1">

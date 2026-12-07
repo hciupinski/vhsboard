@@ -3,6 +3,7 @@ import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/rea
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { getTodayInWarsaw } from "@/lib/offers/home-offers";
 import type { DayCampOffer } from "@/lib/offers/types";
 import { routeTree } from "@/routeTree.gen";
 
@@ -62,8 +63,11 @@ const publishedDayCamp: DayCampOffer = {
         label: "Turnus 1",
         startDate: "2099-06-29",
         endDate: "2099-07-03",
-        bookingUrl: "https://zapisy.example.test/wakeboardowe-lato",
-        priceOptions: [{ label: "Obozy", price: 1450 }],
+        bookingUrl: "https://zapisy.example.test/turnus",
+        priceOptions: [
+          { label: "Obozy", price: 1450 },
+          { label: "Wariant drugi", price: 1700 },
+        ],
       },
     ],
     parentInfo: {
@@ -131,7 +135,7 @@ describe("day-camp detail route", () => {
     ).rejects.toMatchObject({ isNotFound: true });
   });
 
-  it("renders published camp details, gallery, registration, and a visible camp video", async () => {
+  it("renders published camp details, gallery, and registration without the camp video", async () => {
     mockedGetPublishedOfferBySlug.mockResolvedValue(publishedDayCamp);
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const router = createRouter({
@@ -146,29 +150,23 @@ describe("day-camp detail route", () => {
     expect(await screen.findByRole("heading", { name: "O obozie" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "W programie" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "W cenie" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Poza ceną" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Poza ceną" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Galeria" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Turnusy i ceny" })).not.toBeInTheDocument();
+    const price = screen.getByRole("region", { name: "Cena" });
+    expect(price).toHaveTextContent("Obozy");
+    expect(price).toHaveTextContent("Wariant drugi");
+    expect(price).toHaveTextContent("1700,00");
+    expect(screen.getAllByRole("link", { name: "Zapisz się" })).toHaveLength(2);
     expect(
       screen
         .getAllByRole("link", { name: "Zapisz się" })
-        .some(
-          (link) => link.getAttribute("href") === "https://zapisy.example.test/wakeboardowe-lato",
-        ),
+        .every((link) => link.getAttribute("href") === "https://zapisy.example.test/turnus"),
     ).toBe(true);
     expect(
       within(screen.getByRole("complementary", { name: "Zapisy na obóz" })).getByRole("link"),
-    ).toHaveAttribute("href", "#turnusy");
-    expect(screen.getByRole("link", { name: "Przejdź do zapisów" })).toHaveAttribute(
-      "href",
-      "#turnusy",
-    );
-    expect(screen.getByTitle("Obozy VHSBOARD")).toHaveAttribute(
-      "src",
-      "https://www.youtube-nocookie.com/embed/wff_iv8QJ4c",
-    );
-    expect(
-      screen.queryByRole("button", { name: "Odtwórz film: Obozy VHSBOARD" }),
-    ).not.toBeInTheDocument();
+    ).toHaveAttribute("href", "https://zapisy.example.test/turnus");
+    expect(screen.queryByTitle("Obozy VHSBOARD")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -192,9 +190,46 @@ describe("day-camp detail route", () => {
     await router.load();
     render(<RouterProvider router={router} />);
     const bar = await screen.findByRole("complementary", { name: "Zapisy na obóz" });
+    expect(screen.getByRole("heading", { name: "Turnusy i ceny" })).toBeInTheDocument();
     if (enabled) expect(within(bar).getByRole("link")).toHaveAttribute("href", "#turnusy");
     else expect(within(bar).getByRole("button")).toBeDisabled();
   });
+
+  it.each([
+    {
+      startDate: getTodayInWarsaw(),
+      bookingUrl: "https://zapisy.example.test/turnus",
+      disabled: true,
+    },
+    { startDate: "2099-01-01", bookingUrl: "http://unsafe.example.test", disabled: false },
+  ])(
+    "prevents registration for started or invalid single terms",
+    async ({ startDate, bookingUrl, disabled }) => {
+      mockedGetPublishedOfferBySlug.mockResolvedValue({
+        ...publishedDayCamp,
+        content: {
+          ...publishedDayCamp.content,
+          terms: [{ ...publishedDayCamp.content.terms[0]!, startDate, bookingUrl }],
+        },
+      });
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const router = createRouter({
+        routeTree,
+        context: { queryClient },
+        history: createMemoryHistory({ initialEntries: ["/obozy/wakeboardowe-lato"] }),
+      });
+      await router.load();
+      render(<RouterProvider router={router} />);
+      await screen.findByRole("heading", { name: "O obozie" });
+      expect(screen.queryByRole("link", { name: "Zapisz się" })).not.toBeInTheDocument();
+      if (disabled)
+        expect(
+          screen
+            .getAllByRole("button", { name: "Zapisz się" })
+            .every((button) => button.hasAttribute("disabled")),
+        ).toBe(true);
+    },
+  );
 
   it("uses the external URL for a camp without terms", async () => {
     mockedGetPublishedOfferBySlug.mockResolvedValue({

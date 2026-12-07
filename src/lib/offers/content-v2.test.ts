@@ -179,6 +179,29 @@ describe("v2 identity and publication validation", () => {
     expect(getSectionIssues({ transport: { ...transport, types: ["own"] } })).toEqual([]);
   });
 
+  it("publishes a transport option with its own description and validates its shape", () => {
+    const transport = {
+      enabled: true,
+      types: ["own"],
+      description: "",
+      modeDescriptions: { own: "Przyjazd we własnym zakresie." },
+      journeys: [],
+    };
+    expect(contentSectionsSchema.parse({ transport })).toEqual({ transport });
+    expect(getSectionIssues({ transport })).toEqual([]);
+    expect(getSectionIssues({ transport: { ...transport, modeDescriptions: {} } })).not.toEqual([]);
+    expect(
+      contentSectionsSchema.safeParse({
+        transport: { ...transport, modeDescriptions: { own: "x".repeat(501) } },
+      }).success,
+    ).toBe(false);
+    expect(
+      contentSectionsSchema.safeParse({
+        transport: { ...transport, modeDescriptions: { unknown: "x" } },
+      }).success,
+    ).toBe(false);
+  });
+
   it("validates transport choices and requires a label for a custom option", () => {
     const transport = { enabled: true, description: "Dojazd", journeys: [] };
     for (const types of [["own", "own"], ["invalid"]]) {
@@ -327,5 +350,15 @@ describe("v2 identity and publication validation", () => {
         issue.path.join(".").endsWith("risks.0.value"),
       ),
     ).toBe(true);
+  });
+});
+
+describe("structured price items", () => {
+  it("accepts discounts only among optional items and preserves their order", () => {
+    const item = { name: "Zniżka", description: "Dla młodszych", amount: -100, currency: "EUR" };
+    expect(contentSectionsSchema.safeParse({ optionalCosts: [item] }).success).toBe(true);
+    expect(contentSectionsSchema.safeParse({ mandatoryCosts: [item] }).success).toBe(false);
+    expect(contentSectionsSchema.safeParse({ refundableDeposits: [item] }).success).toBe(false);
+    expect(contentSectionsSchema.parse({ optionalCosts: [item] }).optionalCosts).toEqual([item]);
   });
 });

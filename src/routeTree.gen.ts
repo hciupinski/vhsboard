@@ -23,6 +23,7 @@ import { Route as AdminDokumentyRouteImport } from './routes/admin.dokumenty'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminPortalRouteImport } from './routes/admin.portal'
 import { Route as AdminResetPasswordRouteImport } from './routes/admin.reset-password'
+import { Route as DokumentyIdRouteImport } from './routes/dokumenty.$id'
 import { Route as ObozyIndexRouteImport } from './routes/obozy.index'
 import { Route as ObozySlugRouteImport } from './routes/obozy.$slug'
 import { Route as TripsSlugRouteImport } from './routes/trips.$slug'
@@ -99,6 +100,11 @@ const AdminResetPasswordRoute = AdminResetPasswordRouteImport.update({
   path: '/admin/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DokumentyIdRoute = DokumentyIdRouteImport.update({
+  id: '/dokumenty/$id',
+  path: '/dokumenty/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ObozyIndexRoute = ObozyIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/admin/portal': typeof AdminPortalRoute
   '/admin/reset-password': typeof AdminResetPasswordRoute
+  '/dokumenty/$id': typeof DokumentyIdRoute
   '/obozy/$slug': typeof ObozySlugRoute
   '/trips/$slug': typeof TripsSlugRoute
   '/wyjazdy/$slug': typeof WyjazdySlugRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/admin/portal': typeof AdminPortalRoute
   '/admin/reset-password': typeof AdminResetPasswordRoute
+  '/dokumenty/$id': typeof DokumentyIdRoute
   '/obozy/$slug': typeof ObozySlugRoute
   '/trips/$slug': typeof TripsSlugRoute
   '/wyjazdy/$slug': typeof WyjazdySlugRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/admin/login': typeof AdminLoginRoute
   '/admin/portal': typeof AdminPortalRoute
   '/admin/reset-password': typeof AdminResetPasswordRoute
+  '/dokumenty/$id': typeof DokumentyIdRoute
   '/obozy/$slug': typeof ObozySlugRoute
   '/trips/$slug': typeof TripsSlugRoute
   '/wyjazdy/$slug': typeof WyjazdySlugRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/portal'
     | '/admin/reset-password'
+    | '/dokumenty/$id'
     | '/obozy/$slug'
     | '/trips/$slug'
     | '/wyjazdy/$slug'
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/portal'
     | '/admin/reset-password'
+    | '/dokumenty/$id'
     | '/obozy/$slug'
     | '/trips/$slug'
     | '/wyjazdy/$slug'
@@ -245,6 +256,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/portal'
     | '/admin/reset-password'
+    | '/dokumenty/$id'
     | '/obozy/$slug'
     | '/trips/$slug'
     | '/wyjazdy/$slug'
@@ -267,6 +279,7 @@ export interface RootRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   AdminPortalRoute: typeof AdminPortalRoute
   AdminResetPasswordRoute: typeof AdminResetPasswordRoute
+  DokumentyIdRoute: typeof DokumentyIdRoute
   TripsSlugRoute: typeof TripsSlugRoute
   WyjazdySlugRoute: typeof WyjazdySlugRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -373,6 +386,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dokumenty/$id': {
+      id: '/dokumenty/$id'
+      path: '/dokumenty/$id'
+      fullPath: '/dokumenty/$id'
+      preLoaderRoute: typeof DokumentyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/obozy/': {
       id: '/obozy/'
       path: '/'
@@ -437,6 +457,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   AdminPortalRoute: AdminPortalRoute,
   AdminResetPasswordRoute: AdminResetPasswordRoute,
+  DokumentyIdRoute: DokumentyIdRoute,
   TripsSlugRoute: TripsSlugRoute,
   WyjazdySlugRoute: WyjazdySlugRoute,
   AdminIndexRoute: AdminIndexRoute,

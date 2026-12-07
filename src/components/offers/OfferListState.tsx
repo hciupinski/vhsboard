@@ -1,12 +1,12 @@
 import { getTodayInWarsaw } from "@/lib/offers/home-offers";
-import { selectListingOffers } from "@/lib/offers/offer-timing";
+import { getOfferTiming, selectListingOffers } from "@/lib/offers/offer-timing";
 import { OfferCard } from "@/components/offers/OfferCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { TripOffer } from "@/lib/offers/types";
+import type { PublicOffer } from "@/lib/offers/types";
 
 type OfferListStateProps = {
-  offers: TripOffer[];
+  offers: PublicOffer[];
   isPending: boolean;
   isError: boolean;
   onRetry: () => void;
@@ -28,31 +28,41 @@ export function OfferListState({ offers, isPending, isError, onRetry }: OfferLis
     );
   }
 
-  if (isError) {
-    return (
-      <div className="mt-10 rounded-3xl border border-destructive/30 bg-card p-6" role="alert">
-        <p className="font-medium">Nie udało się pobrać ofert.</p>
-        <p className="mt-1 text-sm text-muted-foreground">Sprawdź połączenie i spróbuj ponownie.</p>
-        <Button type="button" className="mt-4 rounded-full" onClick={onRetry}>
-          Spróbuj ponownie
-        </Button>
-      </div>
-    );
-  }
-
-  if (offers.length === 0) {
-    return (
-      <div className="mt-10 rounded-3xl border border-border bg-card p-6 text-muted-foreground">
-        Nie mamy teraz opublikowanych wyjazdów. Wróć do nas za chwilę.
-      </div>
-    );
-  }
+  const today = getTodayInWarsaw();
+  const selected = selectListingOffers(
+    offers.filter((offer) => {
+      if (offer.offerKind !== "day_camp") return true;
+      const status = getOfferTiming(offer, today).status;
+      return status === "future" || status === "ongoing";
+    }),
+    today,
+  );
 
   return (
-    <div className="mt-10 grid gap-6 md:grid-cols-3">
-      {selectListingOffers(offers, getTodayInWarsaw()).map((offer) => (
-        <OfferCard key={offer.id} offer={offer} alwaysShowAction />
-      ))}
-    </div>
+    <>
+      {isError && (
+        <div className="mt-10 rounded-3xl border border-destructive/30 bg-card p-6" role="alert">
+          <p className="font-medium">Nie udało się pobrać ofert.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Sprawdź połączenie i spróbuj ponownie.
+          </p>
+          <Button type="button" className="mt-4 rounded-full" onClick={onRetry}>
+            Spróbuj ponownie
+          </Button>
+        </div>
+      )}
+      {selected.length === 0 && !isError && (
+        <div className="mt-10 rounded-3xl border border-border bg-card p-6 text-muted-foreground">
+          Nie mamy teraz opublikowanych wyjazdów. Wróć do nas za chwilę.
+        </div>
+      )}
+      {selected.length > 0 && (
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {selected.map((offer) => (
+            <OfferCard key={offer.id} offer={offer} alwaysShowAction showKind />
+          ))}
+        </div>
+      )}
+    </>
   );
 }

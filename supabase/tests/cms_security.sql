@@ -1,4 +1,6 @@
 begin;
+-- These fixtures emulate the current CMS duration editor.
+alter table public.offers alter column duration_edit_token set default gen_random_uuid();
 
 select plan(10);
 
@@ -72,6 +74,7 @@ begin
     short_description,
     location,
     duration_days,
+    duration_nights,
     price_from,
     booking_url,
     status
@@ -85,6 +88,7 @@ begin
       'Wystarczająco długi opis testowego szkicu oferty.',
       'Hel',
       7,
+      6,
       1200,
       'https://zapisy.example.test/szkic',
       'draft'
@@ -97,6 +101,7 @@ begin
       'Wystarczająco długi opis opublikowanej oferty testowej.',
       'Szczyrk',
       5,
+      4,
       1800,
       'https://zapisy.example.test/opublikowana',
       'draft'
@@ -109,6 +114,7 @@ begin
       'Wystarczająco długi opis archiwalnej oferty testowej.',
       'Fuerteventura',
       10,
+      9,
       2500,
       'https://zapisy.example.test/archiwalna',
       'archived'
@@ -139,6 +145,7 @@ begin
     description,
     location,
     duration_days,
+    duration_nights,
     price_from,
     booking_url,
     status
@@ -180,6 +187,7 @@ begin
       ),
       'Wrocław',
       5,
+      null,
       1200,
       'https://zapisy.example.test/wake-lato-2026-turnus-1',
       'draft'
@@ -220,6 +228,7 @@ begin
       ),
       'Szczyrk',
       5,
+      null,
       1400,
       'https://zapisy.example.test/snow-zima-2026-turnus-1',
       'draft'
@@ -326,6 +335,12 @@ begin
   end if;
 
   begin
+    perform public.reorder_contact_documents(null, '[]'::jsonb, array[]::uuid[]);
+    raise exception 'anon must not reorder contact documents';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
     insert into public.contact_documents (title, storage_path, position)
     values ('Anonimowy dokument', admin_document_path, 1);
     raise exception 'anon must not create contact documents';
@@ -350,6 +365,7 @@ begin
       short_description,
       location,
       duration_days,
+      duration_nights,
       price_from,
       booking_url
     )
@@ -361,6 +377,7 @@ begin
       'Wystarczająco długi opis niedozwolonej operacji anonimowej.',
       'Hel',
       4,
+      3,
       1000,
       'https://zapisy.example.test/anon-odmowa'
     );
@@ -391,6 +408,12 @@ begin
   if (select count(*) from public.contact_documents) <> 1 then
     raise exception 'ordinary authenticated users must read contact documents';
   end if;
+
+  begin
+    perform public.reorder_contact_documents(null, '[]'::jsonb, array[]::uuid[]);
+    raise exception 'ordinary users must not reorder contact documents';
+  exception when insufficient_privilege then null;
+  end;
 
   begin
     insert into public.contact_documents (title, storage_path, position)
@@ -424,6 +447,7 @@ begin
       short_description,
       location,
       duration_days,
+      duration_nights,
       price_from,
       booking_url
     )
@@ -435,6 +459,7 @@ begin
       'Wystarczająco długi opis niedozwolonej operacji zapisu.',
       'Hel',
       4,
+      3,
       1000,
       'https://zapisy.example.test/odmowa'
     );
@@ -511,6 +536,7 @@ begin
     short_description,
     location,
     duration_days,
+    duration_nights,
     price_from,
     booking_url
   )
@@ -522,6 +548,7 @@ begin
     'Wystarczająco długi opis szkicu tworzonego przez administratora.',
     'Peniche',
     6,
+    5,
     1900,
     'https://zapisy.example.test/zarzadzany'
   )
@@ -529,6 +556,42 @@ begin
 
   insert into public.contact_documents (title, storage_path, position)
   values ('Informacja dla uczestników', admin_document_path, 1);
+
+  -- Swap the existing slots and reject a stale snapshot without partial changes.
+  perform public.reorder_contact_documents(
+    null,
+    (select jsonb_agg(jsonb_build_object('id', id, 'position', position) order by position) from public.contact_documents),
+    (select array_agg(id order by position desc) from public.contact_documents)
+  );
+  if (select position from public.contact_documents where id = contact_document_id) <> 1 then
+    raise exception 'administrator must reorder document positions';
+  end if;
+  begin
+    perform public.reorder_contact_documents(null, '[]'::jsonb, array[]::uuid[]);
+    raise exception 'stale document snapshot must fail';
+  exception when serialization_failure then null;
+  end;
+  if (select position from public.contact_documents where id = contact_document_id) <> 1 then
+    raise exception 'failed reorder must not alter positions';
+  end if;
+  begin
+    perform public.reorder_contact_documents(
+      null,
+      (select jsonb_agg(jsonb_build_object('id', id, 'position', position) order by position) from public.contact_documents),
+      array[contact_document_id, contact_document_id]
+    );
+    raise exception 'duplicate document ids must fail';
+  exception when serialization_failure then null;
+  end;
+  begin
+    perform public.reorder_contact_documents(
+      'trips',
+      (select jsonb_agg(jsonb_build_object('id', id, 'position', position) order by position) from public.contact_documents),
+      (select array_agg(id order by position) from public.contact_documents)
+    );
+    raise exception 'documents cannot be reordered across categories';
+  exception when serialization_failure then null;
+  end;
 
   insert into storage.objects (bucket_id, name)
   values ('contact-documents', admin_document_path);
@@ -561,6 +624,7 @@ begin
       short_description,
       location,
       duration_days,
+      duration_nights,
       price_from,
       booking_url,
       status
@@ -573,6 +637,7 @@ begin
       'Wystarczająco długi opis nieprawidłowej publikacji administratora.',
       'Peniche',
       6,
+      5,
       1900,
       'https://zapisy.example.test/bezposrednia-publikacja',
       'published'

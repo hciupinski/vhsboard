@@ -28,7 +28,7 @@ export function HomeBrandStory() {
           dla dzieci i młodzieży oraz eventy z torem skimboardowym. Zawsze wokół tej samej zajawki:
           ruchu, ludzi i czasu spędzonego razem.
         </p>
-        <p className="mt-4 leading-relaxed text-muted-foreground">
+        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Jesteśmy lokalnym biurem podróży. Nie interesuje nas masówka — wolimy kameralne wyjazdy,
           na których każdy jest częścią ekipy.
         </p>

@@ -1,16 +1,16 @@
 import { OfferDetailSections } from "@/components/offers/sections/OfferDetailSections";
 import { getOfferSections } from "@/lib/offers/sections";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, stripSearchParams } from "@tanstack/react-router";
 import { CalendarDays, MapPin, Wallet } from "lucide-react";
 import { z } from "zod";
 
 import { MobileTripBookingCta } from "@/components/offers/MobileTripBookingCta";
 import { OfferFacts } from "@/components/offers/OfferFacts";
 import { TripSectionNavigation } from "@/components/offers/TripSectionNavigation";
-import { DeferredYouTubeEmbed } from "@/components/public/DeferredYouTubeEmbed";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { PublicHeader } from "@/components/public/PublicHeader";
+import { isValidBookingUrl } from "@/lib/offers/booking-url";
 import { BookingButton } from "@/components/offers/BookingButton";
 import { getTodayInWarsaw } from "@/lib/offers/home-offers";
 import { hasFutureBooking } from "@/lib/offers/offer-timing";
@@ -31,6 +31,7 @@ export const Route = createFileRoute("/obozy/$slug")({
       .optional()
       .transform((value) => value === true || value === "true"),
   }),
+  search: { middlewares: [stripSearchParams({ preview: false })] },
   loaderDeps: ({ search }) => ({ preview: search.preview }),
   loader: async ({ context, params, deps }) => {
     const preview = deps.preview;
@@ -64,6 +65,8 @@ function DayCampDetail() {
   if (offer === null || offer.offerKind !== "day_camp") throw notFound();
   const sections = getOfferSections(offer);
   const hasTerms = offer.content.terms.length > 0;
+  const singleTerm = offer.content.terms.length === 1 ? offer.content.terms[0] : undefined;
+  const bookingUrl = singleTerm?.bookingUrl ?? (hasTerms ? "#turnusy" : offer.bookingUrl);
   return (
     <div data-trip-detail className="flex min-h-[100dvh] flex-col bg-background">
       <PublicHeader />
@@ -118,7 +121,15 @@ function DayCampDetail() {
                 Twój obóz
               </p>
               <OfferFacts offer={offer} showBookingCta={!hasTerms} />
-              {hasTerms ? (
+              {singleTerm && isValidBookingUrl(bookingUrl) ? (
+                <BookingButton
+                  href={bookingUrl}
+                  disabled={!hasFutureBooking(offer, getTodayInWarsaw())}
+                  className="mt-6 w-full rounded-full"
+                >
+                  Zapisz się
+                </BookingButton>
+              ) : !singleTerm && hasTerms ? (
                 <BookingButton
                   href="#turnusy"
                   disabled={!hasFutureBooking(offer, getTodayInWarsaw())}
@@ -130,15 +141,10 @@ function DayCampDetail() {
             </div>
           }
         />
-        <DeferredYouTubeEmbed
-          className="mx-auto max-w-6xl px-5 py-12 sm:py-14"
-          title="Obozy VHSBOARD"
-          videoId="wff_iv8QJ4c"
-        />
       </main>
       <PublicFooter />
       <MobileTripBookingCta
-        bookingUrl={hasTerms ? "#turnusy" : offer.bookingUrl}
+        bookingUrl={bookingUrl}
         disabled={!hasFutureBooking(offer, getTodayInWarsaw())}
         ariaLabel="Zapisy na obóz"
       />

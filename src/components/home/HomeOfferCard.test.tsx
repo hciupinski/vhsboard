@@ -93,15 +93,16 @@ describe("HomeOfferCard", () => {
 
     expect(screen.getByRole("heading", { name: trip.title })).toBeInTheDocument();
     expect(screen.getByText("Surf")).toBeInTheDocument();
+    expect(screen.getByText("Ericeira, Portugalia")).toBeInTheDocument();
     expect(screen.getByText("12–18 czerwca 2099")).toBeInTheDocument();
     expect(screen.getByText(/3\s*100\s*zł/)).toBeInTheDocument();
     expect(screen.getByText("Sprawdź szczegóły")).toBeInTheDocument();
-    expect(screen.queryByText(trip.location)).not.toBeInTheDocument();
     expect(screen.queryByText(trip.shortDescription)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: trip.title })).toHaveAttribute(
-      "href",
-      "/wyjazdy/atlantic-surf-week",
-    );
+    expect(
+      screen.getByRole("link", {
+        name: /Atlantycki tydzień surfingu.*Ericeira, Portugalia.*12–18 czerwca 2099/,
+      }),
+    ).toHaveAttribute("href", "/wyjazdy/atlantic-surf-week");
   });
 
   it("links an upcoming camp to its detail from the image card", async () => {
@@ -109,15 +110,29 @@ describe("HomeOfferCard", () => {
 
     expect(screen.getByRole("heading", { name: camp.title })).toBeInTheDocument();
     expect(screen.getByText("Wakeboard")).toBeInTheDocument();
+    expect(screen.getByText("Warszawa")).toBeInTheDocument();
     expect(screen.getByText("1–5 lipca 2099")).toBeInTheDocument();
     expect(screen.getByText(/1\s*200\s*zł/)).toBeInTheDocument();
     expect(screen.getByText("Sprawdź szczegóły")).toBeInTheDocument();
-    expect(screen.queryByText(camp.location)).not.toBeInTheDocument();
     expect(screen.queryByText(camp.shortDescription)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: camp.title })).toHaveAttribute(
-      "href",
-      "/obozy/wakeboardowe-lato",
-    );
+    expect(
+      screen.getByRole("link", { name: /Wakeboardowe lato.*Warszawa.*1–5 lipca 2099/ }),
+    ).toHaveAttribute("href", "/obozy/wakeboardowe-lato");
+  });
+
+  it("omits whitespace-only locations and retains missing dates", async () => {
+    await renderCard({ ...camp, location: " ", startDate: null, endDate: null });
+
+    expect(screen.getByText("Termin wkrótce")).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAccessibleName(/Termin wkrótce/);
+    expect(screen.getByRole("link")).not.toHaveAccessibleName(/\|/);
+  });
+
+  it("allows a long location to wrap", async () => {
+    const location = "BardzoDługaNazwaMiejscowościKtóraMusiZmieścićSięNaWąskimEkranie";
+    await renderCard({ ...trip, location });
+
+    expect(screen.getByText(location)).toHaveClass("break-words");
   });
 
   it("shows last places on an upcoming home card while preserving its detail route", async () => {

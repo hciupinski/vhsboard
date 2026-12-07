@@ -72,3 +72,14 @@ export const formatTripDates = (startDate: string | null, endDate: string | null
 
   return `${formatFullDate(startDate)} – ${formatFullDate(endDate)}`;
 };
+
+export const formatNights = (count: number): string => {
+  const last = count % 10;
+  const word =
+    count === 1
+      ? "noc"
+      : last >= 2 && last <= 4 && (count % 100 < 12 || count % 100 > 14)
+        ? "noce"
+        : "nocy";
+  return `${count} ${word}`;
+};

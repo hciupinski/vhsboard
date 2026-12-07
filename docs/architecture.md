@@ -6,7 +6,10 @@ VHSBOARD is a Polish marketing site for surfing and snowboarding trips, events,
 and children's sports camps. The small administrator CMS manages offers, offer
 photographs, contact PDFs, the rental document, and the global theme. Every published offer
 links to the external HTTPS booking service selected in the CMS. Use
-“Adres zapisów” for a trip or for each individual camp term. Reservations, payments,
+“Adres zapisów” for a trip or for each individual camp term. A single camp term
+links directly to its booking address and displays all its price options in the
+price section; multiple terms retain their separate registration cards. Registration
+closes on the term start date in the Warsaw time zone. Reservations, payments,
 availability, participant management, and public accounts are outside this app.
 
 ## Current implementation
@@ -69,14 +72,15 @@ Only the seven marketing pages enter the sitemap. See the [SEO runbook](seo-runb
   Training section independently of its cards. Like other offer photos, they
   are stored in the private bucket and require a published offer for public
   access.
-- `contact_documents` stores public PDF metadata, including an optional category (trips, camps, or organizer). Uncategorized legacy PDFs remain visible under “Pozostałe dokumenty” until an administrator assigns them in the document manager. The manager can edit a document’s title and category without replacing its PDF.
+- `contact_documents` stores public PDF metadata, including an optional category (trips, camps, or organizer). Uncategorized legacy PDFs remain visible under “Pozostałe dokumenty” until an administrator assigns them in the document manager. The manager can edit a document’s title and category without replacing its PDF and reorder documents within each category. Reordering preserves existing position slots, uses an administrator-only transaction and rejects stale category snapshots.
 - `portal_rental_document` is a separate singleton holding the optional rental
   PDF path. CMS → Portal replaces it through `replace_portal_rental_document`;
   its file shares the private `contact-documents` bucket and one-hour signed
-  URL rules. The public rental section shows its CTA only when a document is
-  available on the standalone rental page and in the Wyjazdy section. Offers may
-  optionally show a fixed link to the rental page, controlled per offer in the
-  CMS. This does not add a rental reservation flow.
+  URL rules. The standalone rental page shows its PDF CTA only when a document is
+  available. The Wyjazdy page links to the rental page in a new tab. Offers may
+  show an equipment section after training, controlled per offer by the existing
+  `content.showRentalLink` setting in the CMS; its link also opens the rental
+  page in a new tab without offer parameters. This does not add a rental reservation flow.
 - `portal_settings` is a singleton (`id = 1`) storing the global
   `original | winter` theme. Public visitors can read it; only CMS administrators
   can update its `theme` column. Client roles cannot insert, delete or move it.
@@ -116,9 +120,16 @@ readiness independently of saved text. Publication and edits to published
 offers require current media checks and Supabase still enforces readiness at
 write time. Withdrawing publication changes status without saving form edits.
 The accommodation switch controls the CMS uploader and public section while
-preserving existing images.
+preserving existing content and images. Accommodation can use the legacy shared
+description and gallery or an ordered list of named properties with descriptions,
+image IDs and separate descriptive surcharges linked to a property. A published
+property requires at least one assigned accommodation image. Removing the last
+property returns to the shared gallery; the structured format marker remains to
+protect against older editors. The CMS uploads photos to the existing accommodation
+gallery before assigning them to properties. Removing a property also removes its
+linked surcharge entries, while its uploaded photos remain in the gallery.
 Keep v2 normalization and legacy compatibility at the shared form/data boundaries.
-The price note is optional public copy beneath the included and excluded lists.
+The price note is optional public copy beneath the price details.
 An enabled Training section can publish with an introduction alone. Transport
 accepts several modes with a shared description and journey, or one journey per
 camp term. Self-arrival alone needs no journey. Existing single-mode offers
@@ -134,8 +145,11 @@ they ended within one rolling calendar month, including the boundary date:
 for example, on 6 November the boundary is 6 October. When the preceding month
 is shorter, the boundary uses its last day. The homepage shows
 at most six cards and omits offers without a start date. Category lists show
-all eligible offers and keep undated offers after dated unfinished ones.
-Ties use Polish title and ID. Finished cards are grey and do not link to details;
+all eligible offers. The `/wyjazdy` list combines trips with camps that have
+an upcoming or ongoing term; finished and undated camps are excluded. Trips
+without dates remain after dated unfinished offers. Each offer kind is fetched
+independently, so a failed request can be retried while available offers remain
+visible. Ties use Polish title and ID. Finished cards are grey and do not link to details;
 ongoing cards remain linked and show `W trakcie` instead of `Ostatnie miejsca`.
 
 Camp summaries include only projected dates for up to two terms, without loading
@@ -308,7 +322,11 @@ Gallery categories remain separate: `gallery` supplies hero candidates and the
 main gallery, `accommodation` supplies accommodation photos, `resort_gallery`
 supplies resort photos, and `resort_map` supplies the single trail map. Each
 gallery has independent ordering; accommodation and resort photos use the shared
-gallery's horizontal mobile layout. Story photos are selected from the main
+gallery's horizontal mobile layout. Property image order follows its saved ID list;
+image IDs must refer to the same offer's accommodation images and cannot be shared
+between properties. Database guards serialize image deletion against offer edits,
+protect referenced photos and the last photo of published accommodation, and reject
+older editor writes that would remove structured data. Story photos are selected from the main
 gallery with `show_in_story`, not uploaded to a separate category. The database
 limits selection to three per offer under an offer-row lock; their gallery order
 determines display order. Before the story-image migration, reads retry without
@@ -321,8 +339,11 @@ publication completeness checks. Drafts may contain incomplete new sections;
 published offers require complete enabled sections in both frontend and SQL.
 Storage metadata, safe links, structural limits and price bounds remain validated.
 
-Camp terms gain stable UUIDs on first edit. Transport has shared mode/copy and a
-journey per term UUID; reordering or renaming never changes the assignment. Deleting
+Camp terms gain stable UUIDs on first edit. Transport supports a shared description
+and optional descriptions of up to 500 UTF-16 code units per selected mode. A
+published transport section needs shared copy or a description for every selected
+mode. Existing shared descriptions remain visible once, above the mode cards.
+Organized transport has a journey per term UUID; reordering or renaming never changes the assignment. Deleting
 a term removes its journey from the next saved payload. Own travel requires no
 invented dates. The old parent transport paragraph stays editable and visible in
 About until the new Transport section is enabled, avoiding silent loss or duplicate
@@ -336,3 +357,7 @@ atomically replaces metadata after upload; the old object is cleaned only after
 success and reference checks. Failed cleanup exposes a safe retry. An uncertain
 RPC response must never cause deletion of a referenced new map. Normal private
 Storage, signed URL TTL and RLS boundaries apply.
+
+Oferty mogą zawierać uporządkowane pozycje obowiązkowych dopłat, opcji dodatkowych i zwrotnych kaucji. Każda pozycja ma nazwę, opis, kwotę i walutę PLN albo EUR; ujemne kwoty są dostępne tylko w opcjach dodatkowych. Obowiązkowe dopłaty są oznaczone jako „Poza ceną”. Dawna tekstowa lista pozostaje w zapisanych danych ze względu na zgodność, ale nie jest wyświetlana ani edytowana.
+
+Dokumenty kontaktowe mają publiczny podgląd pod `/dokumenty/:id` (UUID rekordu). Przeglądarka pobiera metadane i plik z Supabase zgodnie z RLS; link do podglądu pozostaje stały przez czas istnienia rekordu. Ten sam podgląd pokazuje aktualny PDF wypożyczalni pod stałym adresem `/dokumenty/oferta-wypozyczalni`, z powrotem do strony wypożyczalni.

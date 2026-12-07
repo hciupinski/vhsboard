@@ -86,6 +86,7 @@ function OfferEditorContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [accommodationImageRevision, refreshAccommodationImages] = useState(0);
 
   const offerQuery = useQuery({
     queryKey: ["admin-offer", slug],
@@ -338,7 +339,7 @@ function OfferEditorContent() {
   return (
     <div className="min-h-screen bg-muted/40 pb-24">
       <header className="sticky top-[var(--development-banner-height,0px)] z-50 border-b border-border/60 bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
           <div className="flex items-center gap-3">
             <Button asChild size="sm" variant="ghost" className="rounded-full">
               <Link to="/admin">
@@ -370,7 +371,7 @@ function OfferEditorContent() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
         {actionError ? (
           <p
             role="alert"
@@ -476,6 +477,8 @@ function OfferEditorContent() {
               </p>
             )
           }
+          offerId={persistedOffer?.id}
+          accommodationImageRevision={accommodationImageRevision}
           accommodationImageManager={
             persistedOffer ? (
               <OfferImageManager
@@ -483,7 +486,10 @@ function OfferEditorContent() {
                 heroImagePath={null}
                 category="accommodation"
                 disabled={isSubmitting || currentStatus === "archived"}
-                onImagesChanged={invalidateImageDependentCaches}
+                onImagesChanged={() => {
+                  refreshAccommodationImages((revision) => revision + 1);
+                  return invalidateImageDependentCaches();
+                }}
               />
             ) : undefined
           }

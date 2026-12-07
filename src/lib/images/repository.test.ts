@@ -434,6 +434,22 @@ describe("offer image repository lifecycle", () => {
     expect(heroReferences.eq).toHaveBeenCalledWith("hero_image", imageRow.storage_path);
   });
 
+  it("explains that a referenced accommodation photo must first be unassigned", async () => {
+    mockedSupabase.from
+      .mockReturnValueOnce(createQuery({ data: imageRow, error: null }))
+      .mockReturnValueOnce(createQuery({ data: [], error: null }))
+      .mockReturnValueOnce(createQuery({ data: [], error: null }))
+      .mockReturnValueOnce(
+        createQuery({
+          data: null,
+          error: { code: "23514", message: "Najpierw usuń zdjęcie z obiektu zakwaterowania." },
+        }),
+      );
+    await expect(deleteOfferImage(imageRow.id)).rejects.toThrow(
+      "Najpierw usuń zdjęcie z obiektu zakwaterowania i zapisz ofertę.",
+    );
+  });
+
   it("rechecks references and keeps the object when a concurrent reference appears", async () => {
     const storageRemove = vi.fn();
     mockedSupabase.storage.from.mockReturnValue({ remove: storageRemove });

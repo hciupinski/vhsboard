@@ -108,19 +108,43 @@ afterEach(() => {
 });
 
 describe("camps list route", () => {
-  it("justifies category prose on mobile", async () => {
+  it("aligns category prose to the start on mobile", async () => {
     mockedListPublishedOffers.mockResolvedValue([]);
     await renderCampsPage();
     for (const text of [
       "Twoje dziecko nie usiedzi",
       "Wakeboard, skimboard, deskorolka",
-      "Uczestnicy — od początkujących",
+      "Obozy snowboardowe dla dzieci i młodzieży",
       "Zebraliśmy odpowiedzi na najczęstsze",
     ]) {
       expect(
         screen.getByText((content, element) => element?.tagName === "P" && content.includes(text)),
-      ).toHaveClass("max-lg:text-justify", "max-lg:hyphens-auto");
+      ).toHaveClass("text-start");
     }
+  });
+  it("shows the supplied summer and winter descriptions", async () => {
+    mockedListPublishedOffers.mockResolvedValue([]);
+    await renderCampsPage();
+    expect(
+      screen.getByText(
+        "Wakeboard, skimboard, deskorolka, SUP i masa aktywności, które dzieciaki kochają najbardziej! Nasze obozy i półkolonie sportowe to małe grupy, dużo ruchu na świeżym powietrzu i czas zarówno na naukę, jak i dobrą zabawę. Zapraszamy dzieci i młodzież z Łodzi oraz całego województwa łódzkiego.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Obozy snowboardowe dla dzieci i młodzieży, na których liczą się jazda, progres i dobra ekipa. Pod okiem doświadczonych instruktorów doskonalimy technikę i rozwijamy umiejętności freestyle na snowparkach. Zapraszamy dzieci i młodzież na zimowiska z Łodzi.",
+      ),
+    ).toBeVisible();
+  });
+  it("shows the camp video after the FAQ", async () => {
+    mockedListPublishedOffers.mockResolvedValue([]);
+    await renderCampsPage();
+    const faq = screen.getByRole("heading", { name: "Najczęściej zadawane pytania" });
+    const video = screen.getByTitle("Obozy VHSBOARD");
+    expect(faq.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(video).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/wff_iv8QJ4c");
+    expect(video).toHaveAttribute("loading", "lazy");
+    expect(video).toHaveClass("aspect-video", "w-full");
   });
   it("shows parent-focused FAQ after the upcoming camp list", async () => {
     mockedListPublishedOffers.mockResolvedValue([publishedCamp]);

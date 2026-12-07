@@ -23,14 +23,22 @@ const eventy = getLocalImage("main/eventy-1.jpg");
 const trips = getLocalImage("main/wyjazdy.jpg");
 
 export const Route = createFileRoute("/")({
-  head: () =>
-    createPageMetadata({
+  head: () => {
+    const metadata = createPageMetadata({
       socialImage: SOCIAL_IMAGES.home,
       path: "/",
       title: "VHSBOARD — wyjazdy, eventy i obozy",
       description:
         "Wyjazdy surfowe i snowboardowe, obozy sportowe dla dzieci oraz eventy z torem skimboardowym organizowane przez VHSBOARD.",
-    }),
+    });
+    return {
+      ...metadata,
+      meta: [
+        ...metadata.meta,
+        { name: "facebook-domain-verification", content: "rq18uq7mc0652t9yyr7x1ser66d07c" },
+      ],
+    };
+  },
   component: HomePage,
 });
 
@@ -46,7 +54,7 @@ const entryPoints = [
   {
     to: "/eventy",
     title: "Eventy",
-    text: "Sport, energia i aktywności, które przyciągają ludzi i rozkręcają wydarzenia.",
+    text: "Tory skimboardowe i strefy skate na dni miast, pikniki rodzinne i eventy w centrach handlowych.",
     action: "Sprawdź eventy",
     image: eventy,
     imageAlt: "Uczestnik eventu na mobilnym torze skimboardowym VHSBOARD",
@@ -54,7 +62,7 @@ const entryPoints = [
   {
     to: "/obozy",
     title: "Obozy",
-    text: "Obozy i półkolonie dla dzieci i młodzieży - dobra zabawa w małych grupach.",
+    text: "Obozy i półkolonie sportowe dla dzieci i młodzieży - dobra zabawa w małych grupach.",
     action: "Poznaj obozy",
     image: obozy,
     imageAlt: "Dziecko na snowboardzie podczas zimowego obozu VHSBOARD",
@@ -85,7 +93,7 @@ function HomePage() {
               Dobre rzeczy dzieją się poza codziennym planem
             </h1>
             <p className="mt-4 max-w-xl text-[0.9375rem] text-background text-shadow-md text-shadow-foreground/50 sm:text-lg lg:mt-5">
-              Żyjemy deską przez cały rok. Łączymy ludzi, sport i dobrą energię — na wyjazdach,
+              Żyjemy deską przez cały rok. Łączymy ludzi, sport i dobrą energię na wyjazdach,
               eventach i podczas aktywności dla dzieci.
             </p>
             <Button asChild size="lg" className="mt-5 rounded-full shadow-warm lg:mt-8">
@@ -93,7 +101,7 @@ function HomePage() {
             </Button>
           </div>
         </section>
-        <section className="py-12 sm:py-14" aria-labelledby="entry-points-heading">
+        <section className="pt-12 pb-0 sm:pt-14 sm:pb-7" aria-labelledby="entry-points-heading">
           <div className="mx-auto max-w-6xl px-5">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               Wybierz swój kierunek

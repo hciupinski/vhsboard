@@ -17,6 +17,11 @@ body[data-development-site="true"] {
   padding-top: var(--development-banner-height);
 }
 
+/* Keep the documents heading below the public header and development banner. */
+.contact-documents-anchor {
+  scroll-margin-top: calc(5.5rem + var(--development-banner-height, 0px));
+}
+
 .contact-disciplines {
   position: relative;
   left: 50%;

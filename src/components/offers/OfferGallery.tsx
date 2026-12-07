@@ -58,7 +58,7 @@ export function OfferGallery({
   }
 
   const gallery = (
-    <div className="mx-auto max-w-6xl px-5">
+    <div className={title ? "mx-auto max-w-6xl px-5" : ""}>
       {title ? (
         <h2 id={`${id ?? "offer"}-gallery-title`} className="text-3xl sm:text-4xl">
           {title}
@@ -217,7 +217,7 @@ export function OfferGallery({
   );
 
   if (!title) {
-    return <div className="bg-secondary/60 py-6 sm:pb-10">{gallery}</div>;
+    return gallery;
   }
 
   return (

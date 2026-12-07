@@ -158,6 +158,25 @@ Migracja `20261104170000_add_resort_gallery_and_rental_pdf.sql` dodaje kategori�
 kolejność i nie zastępują `resort_map`, hero ani galerii zakwaterowania.
 Po zmianach sprawdź osobno te galerie i mapę, także w ofercie z wyłączoną sekcją.
 
+## Obiekty zakwaterowania
+
+Migracja `20261204120000_offer_accommodation_houses.sql` rozszerza strukturę
+zakwaterowania w treści oferty. Zastosuj ją przed wdrożeniem CMS obsługującego
+obiekty. Stare oferty zachowują wspólny opis i galerię; pusta lista obiektów
+również używa tego widoku. Włączony obiekt musi mieć nazwę, opis i co najmniej
+jedno zdjęcie przy publikacji. Dopłaty opisowe wskazują obiekt i warunek.
+
+Zdjęcia są dodawane do istniejącej galerii zakwaterowania, a następnie przypisywane
+do obiektów. Nie można usunąć przypisanego zdjęcia: najpierw usuń przypisanie i
+zapisz ofertę. Opublikowana oferta z włączonym zakwaterowaniem wymaga co najmniej
+jednego zdjęcia; wyłączenie zachowuje treść i przypisania. Starszy CMS nie może
+nadpisać nowej struktury. Test `supabase/tests/offer_accommodation_houses.sql`
+uruchamiaj na lokalnej lub jednorazowej bazie wraz z testami bezpieczeństwa CMS.
+
+Migracja `20261204140000_reconcile_price_items_accommodation.sql` przywraca
+zgodność pozycji ceny z obiektami zakwaterowania przy walidacji publikacji.
+Stosuj ją po migracjach kosztów i obiektów; nie zmienia zapisanych ofert.
+
 ## PDF wypożyczalni
 
 Ta sama migracja tworzy singleton `portal_rental_document` (`id = 1`), osobny
@@ -170,7 +189,7 @@ plik; zmiana wskaźnika wymaga administratora.
 Przy zastępowaniu frontend najpierw wysyła nowy plik, potem RPC
 `replace_portal_rental_document` pod blokadą wiersza zamienia ścieżkę i zwraca
 poprzednią do sprzątania. Usunięcie ustawia ścieżkę na `null`. Brak dokumentu
-lub błąd pierwszego odczytu pozostawia sekcję wypożyczalni bez publicznego CTA.
+lub błąd pierwszego odczytu pozostawia stronę wypożyczalni bez przycisku do PDF.
 Błąd odświeżenia nie usuwa dokumentu już dostępnego w cache. Podpisany URL jest
 ważny godzinę. Otwarta strona odpytuje co 30 minut, a powrót do karty odświeża
 dane, gdy Query uznaje je za nieświeże. Błędy sprzątania są logowane jako
@@ -218,6 +237,14 @@ CLI v3 defaults database commands to the local stack even after `supabase link`.
 Both migration steps explicitly select the linked production project:
 `supabase db push --remote --dry-run`, then `supabase db push --remote --yes`.
 The second command supplies the hosted-change confirmation required in CI.
+On `develop` only, if the dry run reports exactly the previously missed
+`20261203130000_transport_mode_descriptions.sql` as an out-of-order migration,
+the workflow repeats the dry run and push with `--include-all`. Any other
+out-of-order migration still stops the deployment for review. The later
+`20261204130000_reconcile_transport_accommodation.sql` preserves both transport
+mode descriptions and structured accommodation in the final validator. Keep
+migration timestamps ordered when merging parallel work; do not broaden the
+exception without checking the effects of every pending migration.
 The allowlisted branch-to-Environment mapping, expected project ref checks and
 database-before-frontend job dependency protect both environments. Review CLI release notes before changing the pin.
 After merging a workflow fix, use the deployment run for the new main commit;
@@ -273,6 +300,11 @@ można wyczyścić w panelu. Zapis, który usuwa klucz `priceNote` albo zastępu
 zapisaną tablicę opcji starszym formatem, otrzyma komunikat o odświeżeniu CMS.
 Karty szkolenia są opcjonalne. Usuń rozpoczętą, pustą kartę i zapisz szkic,
 jeśli chcesz opublikować tylko wstęp.
+
+Migracja `20261203130000_transport_mode_descriptions.sql` dopuszcza opcjonalne
+opisy poszczególnych rodzajów transportu i chroni je przed usunięciem przez
+starszy CMS. Zastosuj ją przed wdrożeniem frontendu zapisującego te opisy.
+Do publikacji wymagany jest opis wspólny lub osobny opis każdej wybranej opcji.
 
 Po zapisaniu nowych opcji transportu, zdjęć szkoleniowych lub publikacji
 szkoleń bez kart starszy frontend może odrzucić publiczny odczyt tych ofert.
@@ -360,3 +392,35 @@ tego runbooka. Hasło użytkownik wpisuje w zalogowanej przeglądarce; nie w cza
 Oferty TEST, zdjęcia i PDF-y twórz tylko w dev. Zmiana motywu dev nie powinna
 zmienić produkcji. Powtórz testy RLS lokalnie/disposable; nigdy nie wykonuj
 `db reset` lub fixture tests przeciw produkcji.
+
+## Czas trwania ofert i liczba noclegów
+
+Migracje `20261202120000_offer_duration_nights.sql` i
+`20261203120000_offer_duration_by_accommodation.sql` pozostawiają historyczne
+liczby noclegów nieustalone: liczba dni sama ich nie potwierdza. Sprawdź
+migracje na kopii bazy i zastosuj je przed wdrożeniem nowego frontendu.
+
+Dla oferty z włączonym zakwaterowaniem CMS wymaga liczby nocy wyjazdu albo
+osobnej liczby nocy każdego turnusu obozu. Dla oferty bez zakwaterowania
+pokazywana jest liczba dni. Dni wyjazdu i noce są zapisywane niezależnie;
+w obozach liczba dni wynika z terminów. Przełączenie zakwaterowania nie
+przelicza zapisanych wartości. Dla nowego wyjazdu z noclegiem liczba dni
+pozostaje niepotwierdzona do czasu jej wpisania; po wyłączeniu zakwaterowania
+CMS wymaga jej uzupełnienia przed zapisem i publikacją. Starszy CMS nie może zmienić czasu ani usunąć
+zapisanych liczb nocy turnusów; po wdrożeniu odśwież panel administracyjny.
+
+Znajdź wyjazdy z włączonym zakwaterowaniem i niepotwierdzoną liczbą nocy:
+
+```sql
+select id, slug, status, duration_days, start_date, end_date
+from public.offers
+where offer_kind = 'trip' and duration_nights is null
+  and description ? 'accommodation'
+  and coalesce(description #>> '{accommodation,enabled}', 'true') <> 'false'
+order by status, slug;
+```
+
+W przypadku obozów sprawdź każdy turnus w CMS. Potwierdź brakujące liczby
+z organizatorem i uzupełnij je w panelu. Publiczne podsumowanie pomija
+niepotwierdzone liczby nocy; zapis i publikacja wymagają ich uzupełnienia,
+gdy zakwaterowanie jest włączone.

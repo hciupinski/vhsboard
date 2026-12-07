@@ -1,4 +1,6 @@
 import { OFFER_LONG_TEXT_MAX_LENGTH } from "@/lib/offers/text-limits";
+import { Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { createSectionFields } from "./SectionFields";
 import { errorFor } from "../offer-editor/editor-fields";
 import type { ReactNode } from "react";
@@ -11,6 +13,7 @@ import {
   hasOrganizedTransport,
   transportLabels,
   type TransportType,
+  TRANSPORT_DESCRIPTION_MAX_LENGTH,
   sectionIsEnabled,
   type OptionalSectionKey,
 } from "@/lib/offers/content-v2";
@@ -62,7 +65,7 @@ export function OptionalSectionsEditor({
   return (
     <fieldset
       disabled={disabled}
-      className="space-y-6 rounded-2xl border border-border bg-background p-6"
+      className="min-w-0 space-y-4 rounded-xl border border-border/70 bg-background p-4 sm:p-5"
     >
       <legend className="px-2 font-display text-2xl">{names[sectionKey]}</legend>
       <div className="flex items-center gap-3">
@@ -201,6 +204,27 @@ export function OptionalSectionsEditor({
                 (description) => onChange({ ...content, transport: { ...transport, description } }),
                 OFFER_LONG_TEXT_MAX_LENGTH,
               )}
+              <p className="text-sm text-muted-foreground">
+                Wpisz wspólny opis lub osobny opis każdej wybranej opcji.
+              </p>
+              {selectedTypes.map((type) => (
+                <div key={type}>
+                  {field(
+                    `transport.modeDescriptions.${type}`,
+                    `Transport → ${type === "other" ? transport.customType || transportLabels.other : transportLabels[type]}`,
+                    transport.modeDescriptions?.[type] ?? "",
+                    (description) =>
+                      onChange({
+                        ...content,
+                        transport: {
+                          ...transport,
+                          modeDescriptions: { ...transport.modeDescriptions, [type]: description },
+                        },
+                      }),
+                    TRANSPORT_DESCRIPTION_MAX_LENGTH,
+                  )}
+                </div>
+              ))}
               {hasOrganizedTransport(transport)
                 ? transport.journeys.map((journey, i) => {
                     const term =
@@ -294,27 +318,29 @@ export function OptionalSectionsEditor({
             <>
               {field(
                 "insurance.description",
-                "Ubezpieczenie → Wstęp",
+                "Wstęp do ubezpieczenia",
                 insurance.description,
                 (description) => onChange({ ...content, insurance: { ...insurance, description } }),
                 OFFER_LONG_TEXT_MAX_LENGTH,
               )}
-              {field(
-                "insurance.provider",
-                "Nazwa ubezpieczyciela (opcjonalna)",
-                insurance.provider,
-                (provider) => onChange({ ...content, insurance: { ...insurance, provider } }),
-              )}
-              {field(
-                "insurance.informationUrl",
-                "Link do warunków (opcjonalny)",
-                insurance.informationUrl,
-                (informationUrl) =>
-                  onChange({ ...content, insurance: { ...insurance, informationUrl } }),
-                2048,
-                "url",
-              )}
-              <h3 className="font-semibold">Ubezpieczenie → Pakiety</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {field(
+                  "insurance.provider",
+                  "Nazwa ubezpieczyciela (opcjonalna)",
+                  insurance.provider,
+                  (provider) => onChange({ ...content, insurance: { ...insurance, provider } }),
+                )}
+                {field(
+                  "insurance.informationUrl",
+                  "Link do warunków (opcjonalny)",
+                  insurance.informationUrl,
+                  (informationUrl) =>
+                    onChange({ ...content, insurance: { ...insurance, informationUrl } }),
+                  2048,
+                  "url",
+                )}
+              </div>
+              <h3 className="font-display text-xl tracking-wide">Pakiety ubezpieczenia</h3>
               {cards(
                 insurance.packages,
                 (packages) => onChange({ ...content, insurance: { ...insurance, packages } }),
@@ -322,12 +348,12 @@ export function OptionalSectionsEditor({
                 "insurance.packages",
                 6,
                 (item, update, index) => (
-                  <div className="space-y-4">
-                    <h4 className="font-semibold">Zakres ochrony</h4>
+                  <div className="space-y-2.5">
+                    <h4 className="text-sm font-semibold">Zakres ochrony</h4>
                     {item.risks.map((risk, i) => (
                       <div
                         key={risk.id}
-                        className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2"
+                        className="grid min-w-0 gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
                       >
                         {field(
                           `insurance.packages.${index}.risks.${i}.label`,
@@ -338,6 +364,9 @@ export function OptionalSectionsEditor({
                               ...item,
                               risks: item.risks.map((r, n) => (n === i ? { ...r, label } : r)),
                             }),
+                          120,
+                          "text",
+                          i > 0,
                         )}
                         {field(
                           `insurance.packages.${index}.risks.${i}.value`,
@@ -349,15 +378,24 @@ export function OptionalSectionsEditor({
                               risks: item.risks.map((r, n) => (n === i ? { ...r, value } : r)),
                             }),
                           240,
+                          "text",
+                          i > 0,
                         )}
                         <Button
                           type="button"
-                          variant="outline"
+                          variant="ghost"
+                          size="icon"
+                          className={cn(
+                            "justify-self-end text-muted-foreground hover:text-destructive",
+                            i === 0 && "sm:mt-6",
+                          )}
+                          aria-label={`Usuń zakres ${i + 1}: ${risk.label || item.title}`}
+                          title="Usuń zakres"
                           onClick={() =>
                             update({ ...item, risks: item.risks.filter((_, n) => n !== i) })
                           }
                         >
-                          Usuń zakres
+                          <Trash2 className="size-4" aria-hidden="true" />
                         </Button>
                       </div>
                     ))}

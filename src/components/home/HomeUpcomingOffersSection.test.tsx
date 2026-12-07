@@ -71,7 +71,7 @@ describe("HomeUpcomingOffersSection", () => {
   it("renders selected upcoming offers and a helpful empty state", async () => {
     await renderSection({ offers: [offer], isPending: false, isError: false });
 
-    expect(screen.getByRole("link", { name: offer.title })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: new RegExp(offer.title) })).toHaveAttribute(
       "href",
       "/wyjazdy/atlantic-surf-week",
     );

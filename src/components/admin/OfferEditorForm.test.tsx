@@ -1,6 +1,6 @@
 import { required } from "@/test/required";
 import { useState } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -27,6 +27,7 @@ const completeInput: EditableOfferInput = {
   startDate: "2026-06-12",
   endDate: "2026-06-18",
   durationDays: 7,
+  durationNights: 6,
   groupSizeMin: 12,
   groupSizeMax: 18,
   priceFrom: 3100,
@@ -95,9 +96,9 @@ describe("OfferEditorForm", () => {
         );
       }
       render(<Editor />);
-      await user.click(screen.getByRole("tab", { name: "Cena" }));
+      await user.click(screen.getByRole("tab", { name: "Sprzęt" }));
       const toggle = screen.getByRole("checkbox", {
-        name: "Pokaż link do wypożyczalni snowboardów",
+        name: "Pokaż sekcję Sprzęt",
       });
       expect(toggle).not.toBeChecked();
       await user.click(toggle);
@@ -150,13 +151,14 @@ describe("OfferEditorForm", () => {
       );
       await user.click(screen.getByRole("tab", { name: "Cena" }));
       await user.click(screen.getByRole("button", { name: "Przesuń pozycję „W cenie” 1 w dół" }));
-      await user.click(screen.getByRole("button", { name: "Przesuń pozycję „Poza ceną” 1 w dół" }));
+      expect(screen.queryByLabelText("Poza ceną 1")).not.toBeInTheDocument();
+      expect(screen.getByText("Poza ceną", { selector: "legend" })).toBeVisible();
       expect(onChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           content: expect.objectContaining({
             highlights: ["Druga", "Pierwsza"],
             included: ["Szkolenie", "Nocleg"],
-            excluded: ["Sprzęt", "Dojazd"],
+            excluded: ["Dojazd", "Sprzęt"],
           }),
         }),
       );
@@ -314,17 +316,41 @@ describe("OfferEditorForm", () => {
     expect(screen.queryByText("Błąd pozycji")).not.toBeInTheDocument();
   });
 
+  it("asks for days when a previously overnight-only trip has no confirmed day count", () => {
+    const onChange = vi.fn();
+    const unconfirmed = { ...completeInput, durationDays: 1, durationDaysConfirmed: false };
+    render(
+      <OfferEditorForm value={unconfirmed} errors={{}} disabled={false} onChange={onChange} />,
+    );
+    expect(screen.getByLabelText("Liczba dni")).toHaveValue(null);
+    fireEvent.change(screen.getByLabelText("Liczba dni"), { target: { value: "3" } });
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...unconfirmed,
+      durationDays: 3,
+      durationDaysConfirmed: true,
+    });
+  });
+
   it("preserves the different clearing semantics for trip dates and numbers", () => {
     const onChange = vi.fn();
+    const withAccommodation = {
+      ...completeInput,
+      content: { ...completeInput.content, accommodation: { enabled: true, description: "Domek" } },
+    };
     render(
-      <OfferEditorForm value={completeInput} errors={{}} disabled={false} onChange={onChange} />,
+      <OfferEditorForm
+        value={withAccommodation}
+        errors={{}}
+        disabled={false}
+        onChange={onChange}
+      />,
     );
     fireEvent.change(screen.getByLabelText("Data rozpoczęcia"), { target: { value: "" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...completeInput, startDate: null });
-    fireEvent.change(screen.getByLabelText("Liczba dni"), { target: { value: "" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...completeInput, durationDays: 0 });
+    expect(onChange).toHaveBeenLastCalledWith({ ...withAccommodation, startDate: null });
+    fireEvent.change(screen.getByLabelText("Liczba nocy"), { target: { value: "" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...withAccommodation, durationNights: null });
     fireEvent.change(screen.getByLabelText("Cena od"), { target: { value: "" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...completeInput, priceFrom: 0 });
+    expect(onChange).toHaveBeenLastCalledWith({ ...withAccommodation, priceFrom: 0 });
   });
 
   it("does not commit an incomplete native date input", () => {
@@ -644,6 +670,25 @@ describe("OfferEditorForm", () => {
     expect(next.content.transport).not.toHaveProperty("type");
   });
 
+  it("edits descriptions for selected transport options separately", async () => {
+    const user = userEvent.setup();
+    const transport = { enabled: true, types: ["own" as const], description: "", journeys: [] };
+    const value = { ...completeInput, content: { ...completeInput.content, transport } };
+    const onChange = vi.fn();
+    render(<OfferEditorForm value={value} errors={{}} disabled={false} onChange={onChange} />);
+    await user.click(screen.getByRole("tab", { name: "Transport" }));
+    fireEvent.change(screen.getByLabelText("Transport → Dojazd własny"), {
+      target: { value: "Przyjazd autem" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({
+          transport: expect.objectContaining({ modeDescriptions: { own: "Przyjazd autem" } }),
+        }),
+      }),
+    );
+  });
+
   it("retains transport text after disabling and reopening its optional section", async () => {
     const user = userEvent.setup();
     function Editor() {
@@ -695,7 +740,7 @@ describe("OfferEditorForm", () => {
     expect(screen.getByRole("button", { name: "Dodaj kartę (12/12)" })).toBeDisabled();
     expect(new Set(latest.content.insurance!.packages.map((item) => item.id)).size).toBe(6);
     const firstId = latest.content.insurance!.packages[0]!.id;
-    fireEvent.click(screen.getAllByRole("button", { name: "Niżej" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Przesuń niżej: Pakiet testowy" }));
     expect(latest.content.insurance!.packages[1]!.id).toBe(firstId);
   });
 
@@ -777,6 +822,7 @@ describe("OfferEditorForm", () => {
       "Zakwaterowanie",
       "Resort",
       "Szkolenia",
+      "Sprzęt",
       "Transport",
       "Ubezpieczenie",
       "Galeria",
@@ -907,7 +953,7 @@ describe("OfferEditorForm", () => {
 
     await user.click(screen.getByRole("tab", { name: "Cena" }));
     expect(screen.getByLabelText("W cenie 1")).toBeDisabled();
-    expect(screen.getByLabelText("Poza ceną 1")).toBeDisabled();
+    expect(screen.queryByLabelText("Poza ceną 1")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "W programie" }));
     expect(screen.getByRole("button", { name: "Dodaj dzień" })).toBeDisabled();
@@ -1029,7 +1075,9 @@ describe("OfferEditorForm", () => {
       ["content.highlights.0", "W programie"],
       ["content.schedule.0.text", "W programie"],
       ["content.included.0", "Cena"],
-      ["content.excluded.0", "Cena"],
+      ["content.mandatoryCosts.0.amount", "Cena"],
+      ["content.optionalCosts.0.name", "Cena"],
+      ["content.refundableDeposits.0.currency", "Cena"],
       ["heroImagePath", "Galeria"],
     ];
     for (const [path, tab] of cases) {
@@ -1039,26 +1087,39 @@ describe("OfferEditorForm", () => {
     }
   });
 
-  it("reveals a focused offscreen tab inside the horizontal scroller", () => {
+  it("opens a price item's description and focuses it from the validation summary", async () => {
+    const value = {
+      ...completeInput,
+      content: {
+        ...completeInput.content,
+        mandatoryCosts: [
+          { name: "Dopłata", amount: 100, currency: "PLN" as const, description: "" },
+        ],
+      },
+    };
     render(
-      <OfferEditorForm value={completeInput} errors={{}} disabled={false} onChange={vi.fn()} />,
+      <OfferEditorForm
+        value={value}
+        errors={{ "content.mandatoryCosts.0.description": "Popraw opis." }}
+        validationTitle="Sprawdź ofertę"
+        disabled={false}
+        onChange={vi.fn()}
+      />,
     );
-    const tablist = screen.getByRole("tablist");
-    const gallery = screen.getByRole("tab", { name: "Galeria" });
-    vi.spyOn(tablist, "getBoundingClientRect").mockReturnValue({ left: 10, right: 330 } as DOMRect);
-    vi.spyOn(gallery, "getBoundingClientRect").mockReturnValue({
-      left: 580,
-      right: 670,
-    } as DOMRect);
-    fireEvent.focus(gallery);
-    expect(tablist.scrollLeft).toBe(340);
-    const basics = screen.getByRole("tab", { name: "Dane oferty" });
-    vi.spyOn(basics, "getBoundingClientRect").mockReturnValue({
-      left: -330,
-      right: -240,
-    } as DOMRect);
-    fireEvent.focus(basics);
-    expect(tablist.scrollLeft).toBe(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /cena.*pole do poprawy/i }));
+    await waitFor(() => expect(screen.getByLabelText("Opis 1")).toHaveFocus());
+  });
+
+  it("opens another section from the compact section switcher", () => {
+    const onChange = vi.fn();
+    render(
+      <OfferEditorForm value={completeInput} errors={{}} disabled={false} onChange={onChange} />,
+    );
+    fireEvent.change(screen.getByLabelText("Sekcja oferty"), { target: { value: "inout" } });
+    expect(screen.getByRole("tab", { name: "Cena" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Uwagi do ceny")).toBeVisible();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("preserves day-camp tab order and story fields", async () => {
@@ -1075,6 +1136,7 @@ describe("OfferEditorForm", () => {
       "Zakwaterowanie",
       "Resort",
       "Szkolenia",
+      "Sprzęt",
       "Transport",
       "Ubezpieczenie",
       "Galeria",
@@ -1140,4 +1202,45 @@ describe("OfferEditorForm", () => {
       screen.getByText(`${completeInput.shortDescription.length}/500 znaków`),
     ).toBeInTheDocument();
   });
+});
+
+describe("structured prices in CMS", () => {
+  it.each(["trip", "day_camp"] as const)(
+    "edits and restores ordered %s price items",
+    async (kind) => {
+      const user = userEvent.setup();
+      let saved = kind === "trip" ? completeInput : dayCampInput;
+      function Editor() {
+        const [value, setValue] = useState(saved);
+        return (
+          <OfferEditorForm
+            value={value}
+            errors={{}}
+            disabled={false}
+            onChange={(next) => {
+              saved = next;
+              setValue(next);
+            }}
+          />
+        );
+      }
+      const view = render(<Editor />);
+      await user.click(screen.getByRole("tab", { name: "Cena" }));
+      await user.click(screen.getByRole("button", { name: "Dodaj: Opcje dodatkowe i rabaty" }));
+      await user.type(screen.getByLabelText("Nazwa 1"), "Rabat");
+      await user.clear(screen.getByLabelText("Kwota 1"));
+      await user.type(screen.getByLabelText("Kwota 1"), "-50");
+      await user.selectOptions(screen.getByLabelText("Waluta 1"), "EUR");
+      expect(saved.content.optionalCosts).toEqual([
+        { name: "Rabat", description: "", amount: -50, currency: "EUR" },
+      ]);
+      saved = JSON.parse(JSON.stringify(saved)) as EditableOfferInput;
+      view.unmount();
+      render(<Editor />);
+      await user.click(screen.getByRole("tab", { name: "Cena" }));
+      expect(screen.getByLabelText("Nazwa 1")).toHaveValue("Rabat");
+      expect(screen.getByLabelText("Kwota 1")).toHaveValue(-50);
+      expect(screen.getByLabelText("Waluta 1")).toHaveValue("EUR");
+    },
+  );
 });

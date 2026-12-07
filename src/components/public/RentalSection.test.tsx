@@ -21,11 +21,12 @@ describe("RentalSection", () => {
     getRentalDocument.mockResolvedValue(null);
     renderSection();
     expect(screen.getByRole("heading", { name: "WYPOŻYCZALNIA SNOWBOARDÓW" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Skontaktuj się z nami" })).toHaveAttribute(
-      "href",
-      "/kontakt",
-    );
-    expect(screen.queryByRole("link", { name: "Zobacz ofertę i cennik" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Skontaktuj się z nami" })).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /Zobacz ofertę i cennik/ });
+    expect(link).toHaveAttribute("href", "/wypozyczalnia/");
+    expect(link).toHaveAccessibleName(/otwiera się w nowej karcie/);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
   it("places embedded text before the image and sizes all prose consistently", () => {
     getRentalDocument.mockResolvedValue(null);
@@ -35,12 +36,10 @@ describe("RentalSection", () => {
     expect(heading.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(figure).toHaveClass("lg:order-first");
     const prose = heading.parentElement!.querySelectorAll("p");
-    expect(Array.from(prose).slice(1)).toHaveLength(4);
+    expect(Array.from(prose).slice(1)).toHaveLength(3);
     Array.from(prose)
       .slice(1)
-      .forEach((paragraph) =>
-        expect(paragraph).toHaveClass("text-lg", "max-lg:text-justify", "max-lg:hyphens-auto"),
-      );
+      .forEach((paragraph) => expect(paragraph).toHaveClass("text-lg", "text-start"));
   });
   it("retains image-first document order on the standalone page", () => {
     getRentalDocument.mockResolvedValue(null);
@@ -52,15 +51,14 @@ describe("RentalSection", () => {
       .parentElement!.querySelectorAll("p")
       .forEach((paragraph) => expect(paragraph).not.toHaveClass("max-lg:text-justify"));
   });
-  it("opens the available offer in a new tab", async () => {
+  it("links the available offer to the site PDF preview", async () => {
     getRentalDocument.mockResolvedValue({
       path: "documents/test.pdf",
       signedUrl: "https://example.test/oferta.pdf",
     });
-    renderSection();
-    const link = await screen.findByRole("link", { name: "Zobacz ofertę i cennik" });
-    expect(link).toHaveAttribute("href", "https://example.test/oferta.pdf");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    renderSection(true);
+    const link = await screen.findByRole("link", { name: /Zobacz ofertę i cennik/ });
+    expect(link).toHaveAttribute("href", "/dokumenty/oferta-wypozyczalni");
+    expect(link).not.toHaveAttribute("target");
   });
 });

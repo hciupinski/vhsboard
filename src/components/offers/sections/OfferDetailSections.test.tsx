@@ -1,32 +1,86 @@
-import { defaultParseSearch } from "@tanstack/react-router";
-import { rentalReturn } from "@/lib/offers/rental-return";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { OfferDetailSections } from "./OfferDetailSections";
 import { sectionOffer } from "@/lib/offers/__fixtures__/sections";
 import { getOfferSections } from "@/lib/offers/sections";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 describe("complete shared offer details", () => {
-  it.each(["123", "true", "false", "null"])(
-    "preserves slug %s in the rendered rental link",
-    (slug) => {
-      const offer = sectionOffer("trip");
-      offer.slug = slug;
-      offer.content.showRentalLink = true;
-      render(<OfferDetailSections offer={offer} sidebar={null} />);
-      const href = screen
-        .getByRole("link", { name: "Wypożyczalnia snowboardów" })
-        .getAttribute("href")!;
-      const search = defaultParseSearch(new URL(href, "https://example.test").search) as Record<
-        string,
-        string
-      >;
-      expect(rentalReturn(search["kind"]!, search["slug"]!).href).toBe(`/wyjazdy/${slug}/`);
-    },
-  );
+  it("uses the single term URL for the floating registration action", () => {
+    let notify!: IntersectionObserverCallback;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const offer = sectionOffer("day_camp");
+    if (offer.offerKind !== "day_camp") throw new Error("Expected camp");
+    offer.content.terms[0]!.bookingUrl = "https://example.test/term";
+    offer.content.terms[0]!.startDate = "2099-01-01";
+    render(<OfferDetailSections offer={offer} sidebar={null} />);
+    act(() =>
+      notify(
+        [
+          {
+            isIntersecting: false,
+            boundingClientRect: { bottom: -1 },
+          } as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      ),
+    );
+    expect(screen.getByRole("link", { name: "Zapisz się" })).toHaveAttribute(
+      "href",
+      "https://example.test/term",
+    );
+  });
+  it("keeps the floating action on the term list when one of multiple terms is future", () => {
+    let notify!: IntersectionObserverCallback;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const offer = sectionOffer("day_camp");
+    if (offer.offerKind !== "day_camp") throw new Error("Expected camp");
+    const term = offer.content.terms[0]!;
+    offer.content.terms = [
+      { ...term, startDate: "2000-01-01" },
+      { ...term, label: "Drugi turnus", startDate: "2099-01-01" },
+    ];
+    render(<OfferDetailSections offer={offer} sidebar={null} />);
+    act(() =>
+      notify(
+        [
+          {
+            isIntersecting: false,
+            boundingClientRect: { bottom: -1 },
+          } as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      ),
+    );
+    expect(screen.getByRole("link", { name: "Przejdź do zapisów" })).toHaveAttribute(
+      "href",
+      "#turnusy",
+    );
+    expect(screen.getByRole("heading", { name: "Turnusy i ceny" })).toBeVisible();
+  });
   it.each(["trip", "day_camp"] as const)(
-    "justifies %s descriptions only below the desktop breakpoint",
+    "aligns %s descriptions to the start on mobile",
     (kind) => {
       const offer = sectionOffer(kind);
       offer.content.priceNote = "Dopłaty rozliczamy na miejscu.";
@@ -34,16 +88,9 @@ describe("complete shared offer details", () => {
 
       const programme =
         "schedule" in offer.content ? offer.content.schedule : offer.content.dayProgram;
-      expect(screen.getByText(offer.content.paragraphs[0]!)).toHaveClass(
-        "text-justify",
-        "lg:text-start",
-        "hyphens-auto",
-      );
-      expect(screen.getByText(programme[0]!.text)).toHaveClass("text-justify", "lg:text-start");
-      expect(screen.getByText(offer.content.priceNote)).toHaveClass(
-        "text-justify",
-        "lg:text-start",
-      );
+      expect(screen.getByText(offer.content.paragraphs[0]!)).toHaveClass("text-start");
+      expect(screen.getByText(programme[0]!.text)).toHaveClass("text-start");
+      expect(screen.getByText(offer.content.priceNote)).toHaveClass("text-start");
       expect(screen.getByRole("heading", { name: "W cenie" })).not.toHaveClass("text-justify");
     },
   );
@@ -84,9 +131,7 @@ describe("complete shared offer details", () => {
         getOfferSections(offer).map((s) => s.label),
       );
       const anchors =
-        kind === "trip"
-          ? ["plan-wyjazdu", "w-cenie"]
-          : ["plan-dnia", "turnusy", "dla-rodzica", "w-cenie"];
+        kind === "trip" ? ["plan-wyjazdu", "w-cenie"] : ["plan-dnia", "dla-rodzica", "w-cenie"];
       anchors.forEach((id) => expect(document.getElementById(id)).not.toBeNull());
       expect(screen.getByText("20 000 EUR")).toBeInTheDocument();
       expect(screen.getByText("Szczegóły rozszerzenia widoczne bez hover.")).toBeVisible();
@@ -110,31 +155,36 @@ describe("complete shared offer details", () => {
       );
     },
   );
-  it.each(["trip", "day_camp"] as const)(
-    "shows the rental link only when enabled for %s",
-    (kind) => {
-      const offer = sectionOffer(kind);
-      offer.content.included = [];
-      offer.content.excluded = [];
-      offer.content.priceNote = "";
-      if (offer.offerKind === "day_camp") offer.content.terms = [];
-      const { rerender } = render(<OfferDetailSections offer={offer} sidebar={null} />);
-      expect(
-        screen.queryByRole("link", { name: "Wypożyczalnia snowboardów" }),
-      ).not.toBeInTheDocument();
-      offer.content.showRentalLink = true;
-      rerender(<OfferDetailSections offer={offer} sidebar={null} />);
-      expect(screen.getByRole("link", { name: "Wypożyczalnia snowboardów" })).toHaveAttribute(
-        "href",
-        `/wypozyczalnia/?kind=${kind}&slug=${offer.slug}`,
-      );
-      offer.content.showRentalLink = false;
-      rerender(<OfferDetailSections offer={offer} sidebar={null} />);
-      expect(
-        screen.queryByRole("link", { name: "Wypożyczalnia snowboardów" }),
-      ).not.toBeInTheDocument();
-    },
-  );
+  it.each(["trip", "day_camp"] as const)("shows equipment only when enabled for %s", (kind) => {
+    const offer = sectionOffer(kind);
+    offer.content.included = [];
+    offer.content.excluded = [];
+    offer.content.priceNote = "";
+    if (offer.offerKind === "day_camp") offer.content.terms = [];
+    const { rerender } = render(<OfferDetailSections offer={offer} sidebar={null} />);
+    expect(screen.queryByRole("region", { name: "Sprzęt" })).not.toBeInTheDocument();
+    offer.content.showRentalLink = true;
+    rerender(<OfferDetailSections offer={offer} sidebar={null} />);
+    const section = screen.getByRole("region", { name: "Sprzęt" });
+    const link = screen.getByRole("link", { name: /Zobacz ofertę i cennik/ });
+    expect(section).toContainElement(link);
+    expect(link).toHaveAttribute("href", "/wypozyczalnia/");
+    expect(link).toHaveAccessibleName(/otwiera się w nowej karcie/);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.queryByRole("region", { name: "Cena" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Szkolenia" }).compareDocumentPosition(section) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    offer.content.training!.enabled = false;
+    rerender(<OfferDetailSections offer={offer} sidebar={null} />);
+    expect(screen.queryByRole("region", { name: "Szkolenia" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Sprzęt" })).toBeVisible();
+    offer.content.showRentalLink = false;
+    rerender(<OfferDetailSections offer={offer} sidebar={null} />);
+    expect(screen.queryByRole("region", { name: "Sprzęt" })).not.toBeInTheDocument();
+  });
   it("renders a training gallery without cards and hides it with the section disabled", () => {
     const offer = sectionOffer();
     offer.content.training!.items = [];
@@ -163,7 +213,7 @@ describe("complete shared offer details", () => {
     const offer = sectionOffer();
     Object.assign(offer.content, { priceNote: "Dopłaty rozliczamy na miejscu." });
     render(<OfferDetailSections offer={offer} sidebar={null} />);
-    expect(screen.getByText("Dopłaty rozliczamy na miejscu.")).toHaveClass("text-xs");
+    expect(screen.getByText("Dopłaty rozliczamy na miejscu.")).toHaveClass("text-base");
     expect(screen.getByRole("region", { name: "Cena" })).toContainElement(
       screen.getByText("Dopłaty rozliczamy na miejscu."),
     );
@@ -178,6 +228,23 @@ describe("complete shared offer details", () => {
     expect(section).toHaveTextContent("Bus VHS");
     expect(section).toHaveTextContent("Wyjazd");
     expect(section).toHaveTextContent("Powrót");
+  });
+  it("displays separate transport cards and shared copy only once", () => {
+    const offer = sectionOffer();
+    Reflect.deleteProperty(offer.content.transport!, "type");
+    Object.assign(offer.content.transport!, {
+      types: ["own", "vhs_bus"],
+      description: "Informacje wspólne",
+      modeDescriptions: { own: "Indywidualny dojazd", vhs_bus: "Wspólny przejazd" },
+    });
+    render(<OfferDetailSections offer={offer} sidebar={null} />);
+    expect(screen.getAllByText("Informacje wspólne")).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { name: "Dojazd własny" }).closest("article"),
+    ).toHaveTextContent("Indywidualny dojazd");
+    expect(screen.getByRole("heading", { name: "Bus VHS" }).closest("article")).toHaveTextContent(
+      "Wspólny przejazd",
+    );
   });
   it("keeps legacy parent transport until the new section is enabled", () => {
     const offer = sectionOffer("day_camp");
@@ -234,5 +301,43 @@ describe("complete shared offer details", () => {
         expect(sections.some((s) => s.editorTab === key)).toBe(!!(mask & (1 << i))),
       );
     }
+  });
+});
+
+describe("structured price information", () => {
+  it.each(["trip", "day_camp"] as const)("shows the price and separates costs for %s", (kind) => {
+    const offer = sectionOffer(kind);
+    offer.content.mandatoryCosts = [
+      { name: "Opłata lokalna", description: "Na miejscu", amount: 25, currency: "EUR" },
+    ];
+    offer.content.optionalCosts = [
+      { name: "Rabat młodzieżowy", description: "Do 16 lat", amount: -100, currency: "PLN" },
+    ];
+    offer.content.refundableDeposits = [
+      { name: "Kaucja", description: "Zwracana", amount: 200, currency: "PLN" },
+    ];
+    render(<OfferDetailSections offer={offer} sidebar={null} />);
+    const section = screen.getByRole("region", { name: "Cena" });
+    expect(section).not.toHaveTextContent("Cena od osoby");
+    expect(screen.getByText("Opłata lokalna")).toBeVisible();
+    expect(screen.getByText("Kaucja")).toBeVisible();
+    expect(screen.getByText("Opcje dodatkowe", { selector: "summary" })).toBeInTheDocument();
+    expect(section).toHaveTextContent("Rabat młodzieżowy");
+    expect(screen.getByRole("heading", { name: "Poza ceną" })).toBeVisible();
+    expect(screen.queryByText("Wydatki osobiste")).not.toBeInTheDocument();
+    expect(screen.getByText("Opłata lokalna").closest("li")).toHaveClass("grid");
+  });
+  it("does not show the legacy excluded list", () => {
+    const offer = sectionOffer();
+    offer.content.included = [];
+    offer.content.excluded = ["Przelot"];
+    offer.content.mandatoryCosts = [];
+    offer.content.optionalCosts = [];
+    offer.content.refundableDeposits = [];
+    render(<OfferDetailSections offer={offer} sidebar={null} />);
+    expect(screen.queryByText("Przelot")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "W cenie" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Obowiązkowe dopłaty")).not.toBeInTheDocument();
+    expect(screen.queryByText("Opcje dodatkowe")).not.toBeInTheDocument();
   });
 });

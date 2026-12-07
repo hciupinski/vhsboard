@@ -42,10 +42,13 @@ mapa witryny używają końcowego ukośnika dla statycznych stron katalogowych
 swoje adresy.
 `check:seo` sprawdza meta dane, canonicale, język, robots, sitemapę, brak
 panelu admina, statycznych szczegółów ofert oraz podpisanych URL-i Storage.
+Sprawdza też dokładnie jeden tag weryfikacji domeny Meta w head strony głównej.
 
 ## Kontrola po wdrożeniu
 
 Po wdrożeniu `main` sprawdź view-source dla strony głównej i `/wyjazdy`.
+W źródle strony głównej potwierdź, że w `<head>` jest dokładnie jeden
+`<meta name="facebook-domain-verification" content="rq18uq7mc0652t9yyr7x1ser66d07c">`.
 Treść szczegółu oferty ładuje się po stronie przeglądarki, dlatego testuj ją
 normalnie po otwarciu adresu `/wyjazdy/:slug` albo `/obozy/:slug`.
 Otwórz też `/sitemap.xml` i `/robots.txt`; sitemap nie może zawierać `/admin`

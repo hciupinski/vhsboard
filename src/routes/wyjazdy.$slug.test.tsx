@@ -172,10 +172,17 @@ describe("trip section navigation integration", () => {
     );
   });
 
-  it("omits empty sections and images without usable URLs but keeps excluded-only price details", async () => {
+  it("omits empty sections and images without usable URLs but keeps structured costs", async () => {
     await renderDetail({
       ...detailOffer,
-      content: { paragraphs: [], highlights: [], schedule: [], included: [], excluded: ["Loty"] },
+      content: {
+        paragraphs: [],
+        highlights: [],
+        schedule: [],
+        included: [],
+        excluded: ["Loty"],
+        mandatoryCosts: [{ name: "Dopłata", description: "", amount: 50, currency: "PLN" }],
+      },
       images: [{ ...detailOffer.images[0]!, signedUrl: null }],
     });
     const navigation = await screen.findByRole("navigation", { name: "Sekcje wyjazdu" });

@@ -12,7 +12,10 @@ const activityLabels: Record<PublicOffer["activity"], string> = {
 
 export function HomeOfferCard({ offer }: { offer: PublicOffer }) {
   const { isFinished, isOngoing, showLastPlacesBadge } = getOfferCardStatus(offer);
-  const linkLabel = `${offer.title}${isOngoing ? ". W trakcie" : showLastPlacesBadge ? ". Ostatnie miejsca" : ""}`;
+  const locationAndDate = [offer.location.trim(), formatTripDates(offer.startDate, offer.endDate)]
+    .filter(Boolean)
+    .join(" | ");
+  const linkLabel = `${offer.title}${isOngoing ? ". W trakcie" : showLastPlacesBadge ? ". Ostatnie miejsca" : ""}. ${locationAndDate}`;
   const content = (
     <article
       className={`relative isolate flex h-full min-h-[26rem] min-w-0 flex-col overflow-hidden rounded-3xl bg-foreground shadow-warm transition-transform duration-160 ease-out motion-reduce:transition-none${isFinished ? "" : " hover-lift"}`}
@@ -57,14 +60,23 @@ export function HomeOfferCard({ offer }: { offer: PublicOffer }) {
           )}
         </div>
         <div className="mt-auto pt-8 text-background">
-          <p className="text-sm font-medium text-background/80">
-            {formatTripDates(offer.startDate, offer.endDate)}
-          </p>
+          {offer.location.trim() && (
+            <p className="break-words text-base font-semibold text-background">
+              {offer.location.trim()}
+            </p>
+          )}
           <h3 className="mt-1 font-display text-3xl leading-none sm:text-4xl">{offer.title}</h3>
-          <p className="mt-4 text-sm font-medium text-background/80">Już od</p>
-          <p className="font-display text-3xl leading-none text-background">
-            {formatPriceFrom(offer.priceFrom, offer.currency)}
-          </p>
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+            <div>
+              <p className="text-sm font-medium text-background/80">Już od</p>
+              <p className="font-display text-3xl leading-none text-background">
+                {formatPriceFrom(offer.priceFrom, offer.currency)}
+              </p>
+            </div>
+            <p className="min-w-0 break-words text-right text-sm font-medium text-background/80">
+              {formatTripDates(offer.startDate, offer.endDate)}
+            </p>
+          </div>
           {!isFinished && (
             <span
               aria-hidden="true"

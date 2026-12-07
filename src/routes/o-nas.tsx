@@ -25,7 +25,7 @@ const cityAndMoreSurf = getLocalImage("about-us/city-and-more-4.jpg");
 const cityAndMoreSkate = getLocalImage("about-us/city-and-more-2.JPG");
 const cityAndMoreSnow = getLocalImage("about-us/city-and-more-3.jpg");
 const snowboardGroup = getLocalImage("about-us/about-snowboard-group.jpg");
-const mobileProse = "max-lg:text-justify max-lg:hyphens-auto";
+const mobileProse = "text-start";
 
 export const Route = createFileRoute("/o-nas")({
   head: () =>
@@ -104,8 +104,8 @@ function AboutPage() {
                 stref.
               </p>
               <p className="mt-6 border-l-2 border-primary pl-4 text-base font-medium leading-relaxed text-foreground">
-                W centrum zawsze są ludzie, progres i czas spędzony razem — reszta ma po prostu
-                dobrze działać.
+                Największą satysfakcję dają nam progres i zajawka uczestników, a przede wszystkim
+                to, że po wspólnym wyjeździe chcą jechać z nami kolejny raz.
               </p>
             </div>
           </div>
@@ -128,8 +128,7 @@ function AboutPage() {
             <p
               className={`mt-5 max-w-prose text-lg leading-relaxed text-muted-foreground lg:max-w-none ${mobileProse}`}
             >
-              Zmieniają się miejsca i warunki. Ta sama zostaje potrzeba ruchu, dobrego towarzystwa i
-              kolejnego dnia na desce.
+              Poznaj atmosferę wyjazdów VHS - od pierwszego zjazdu po wspólny czas poza stokiem.
             </p>
           </div>
           <div className="mt-10 grid gap-5 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:grid-rows-2 md:gap-6">

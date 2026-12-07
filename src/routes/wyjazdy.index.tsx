@@ -9,7 +9,6 @@ import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicJsonLd } from "@/components/seo/PublicJsonLd";
 import { tripFaqItems } from "@/lib/faq";
 import { publishedOffersQueryOptions } from "@/lib/offers/query-options";
-import type { TripOffer } from "@/lib/offers/types";
 import { SOCIAL_IMAGES } from "@/lib/social-images";
 import { createPageMetadata } from "@/lib/seo";
 
@@ -25,12 +24,9 @@ export const Route = createFileRoute("/wyjazdy/")({
 });
 
 function TripsPage() {
-  const {
-    data: offers = [],
-    isPending,
-    isError,
-    refetch,
-  } = useQuery(publishedOffersQueryOptions());
+  const trips = useQuery(publishedOffersQueryOptions("trip"));
+  const camps = useQuery(publishedOffersQueryOptions("day_camp"));
+  const offers = [...(trips.data ?? []), ...(camps.data ?? [])];
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">
@@ -42,23 +38,26 @@ function TripsPage() {
           <h1 className="mt-3 text-5xl leading-[0.95] sm:text-7xl">
             WYJAZDY, DO KTÓRYCH CHCE SIĘ WRACAĆ
           </h1>
-          <p className="mt-5 max-w-2xl lg:max-w-none text-lg leading-relaxed max-lg:text-justify max-lg:hyphens-auto lg:text-pretty text-muted-foreground">
+          <p className="mt-5 max-w-2xl lg:max-w-none text-lg leading-relaxed text-start lg:text-pretty text-muted-foreground">
             Kameralne grupy, dobra ekipa i dużo czasu na desce. Organizujemy wyjazdy snowboardowe i
             surfingowe z myślą o progresie, wspólnych zajawkach i relacjach, które zostają na
             dłużej.
           </p>
           <h2 className="mt-12 text-3xl leading-none sm:text-4xl">AKTUALNE KIERUNKI</h2>
           <OfferListState
-            offers={offers.filter((offer): offer is TripOffer => offer.offerKind === "trip")}
-            isPending={isPending}
-            isError={isError}
-            onRetry={() => void refetch()}
+            offers={offers}
+            isPending={offers.length === 0 && (trips.isPending || camps.isPending)}
+            isError={trips.isError || camps.isError}
+            onRetry={() => {
+              if (trips.isError) void trips.refetch();
+              if (camps.isError) void camps.refetch();
+            }}
           />
         </section>
         <RentalSection />
         <FaqSection
           headingId="trip-faq-heading"
-          descriptionClassName="lg:max-w-none max-lg:text-justify max-lg:hyphens-auto"
+          descriptionClassName="lg:max-w-none text-start"
           items={tripFaqItems}
           description="Zebraliśmy najważniejsze informacje dotyczące wyjazdów na snowboard, narty czy surfing. Masz dodatkowe wątpliwości? Zawsze możesz skontaktować się z nami mailowo lub telefonicznie."
         />
@@ -76,7 +75,7 @@ function TripsPage() {
             >
               ZOBACZ NASZE WYJAZDY
             </h2>
-            <p className="mt-5 max-w-2xl lg:max-w-none text-lg leading-relaxed text-muted-foreground max-lg:text-justify max-lg:hyphens-auto">
+            <p className="mt-5 max-w-2xl lg:max-w-none text-lg leading-relaxed text-muted-foreground text-start">
               Poznaj atmosferę wyjazdów VHSBOARD — od pierwszego zjazdu po wspólny czas poza
               stokiem.
             </p>

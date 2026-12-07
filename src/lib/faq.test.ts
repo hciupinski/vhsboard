@@ -25,8 +25,18 @@ describe("public FAQ content", () => {
     );
     expect(aboutUsFaqItems).toHaveLength(8);
     expect(aboutUsFaqItems[0]!.answer).toContain("to szkoła snowboardu i biuro podróży z Łodzi");
-    expect(aboutUsFaqItems[1]!.answer).toContain("w Polskę za granicę");
-    expect(aboutUsFaqItems[7]!.answer).toContain("Kameralne grupy, osobisty kontakt");
+    expect(aboutUsFaqItems[1]!.answer).toContain("w Polskę i za granicę");
+    expect(aboutUsFaqItems[7]!.answer).toContain("Sporty deskowe znamy z własnego doświadczenia");
+  });
+
+  it("uses the supplied description of a typical camp day", () => {
+    expect(
+      campFaqItems.find(
+        ({ question }) => question === "Jak wygląda typowy dzień na obozie lub półkoloniach?",
+      )?.answer,
+    ).toBe(
+      "Sporo się dzieje! Każdego dnia jest czas na sport, odpoczynek i wspólną zabawę. Zajęcia z instruktorami przeplatamy przerwami na posiłki, regenerację i inne aktywności. Dbamy o to, żeby dzieci mogły uczyć się we własnym tempie, poznawać się i cieszyć czasem spędzonym razem. Na półkoloniach wakeboardowych 100% dnia spędzamy na świeżym powietrzu, a na obozach po zajęciach sportowych przychodzi pora na popołudniowe atrakcje, integrację i relaks. Szczegółowy program zależy od wybranego turnusu, wieku uczestników i warunków pogodowych.",
+    );
   });
 
   it("keeps six parent-focused camp questions", () => {

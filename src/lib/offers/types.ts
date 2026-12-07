@@ -13,6 +13,9 @@ export type OfferImageCategory =
 export type AccommodationContent = {
   description: string;
   enabled?: boolean | undefined;
+  houses?: Array<{ id: string; name: string; description: string; imageIds: string[] }> | undefined;
+  surcharges?:
+    Array<{ id: string; houseId: string; description: string; condition: string }> | undefined;
 };
 
 export type OfferImage = {
@@ -41,6 +44,7 @@ export type DayCampPriceOption = {
 };
 
 export type DayCampTerm = {
+  durationNights?: number | null | undefined;
   id?: string | undefined;
   label: string;
   startDate: string;
@@ -80,6 +84,8 @@ type PublicOfferBase = {
   startDate: string | null;
   endDate: string | null;
   durationDays: number;
+  durationDaysConfirmed?: boolean;
+  durationNights?: number | null;
   audience?: string | null;
   groupSizeMin: number | null;
   groupSizeMax: number | null;

@@ -32,7 +32,7 @@ export const dayCampContentSchema = z.object({
   highlights: z.array(requiredTextSchema).min(1),
   highlightIcons: z.array(z.string().max(40)).optional(),
   included: z.array(requiredTextSchema).min(1),
-  excluded: z.array(requiredTextSchema).min(1),
+  excluded: z.array(requiredTextSchema),
   dayProgram: z
     .array(
       z.object({
@@ -55,6 +55,7 @@ export const dayCampContentSchema = z.object({
         .object({
           id: z.string().uuid().optional(),
           label: requiredTextSchema,
+          durationNights: z.number().int().min(0).max(59).nullable().optional(),
           startDate: dateSchema,
           endDate: dateSchema,
           bookingUrl: bookingUrlSchema,
@@ -93,6 +94,8 @@ const offerBaseRowSchema = z.object({
   start_date: dateSchema.nullable(),
   end_date: dateSchema.nullable(),
   duration_days: z.number().int().min(1).max(60),
+  duration_days_confirmed: z.boolean().default(true),
+  duration_nights: z.number().int().min(0).max(59).nullable().default(null),
   audience: z.string().max(240).nullable().optional(),
   group_size_min: optionalGroupSizeSchema,
   group_size_max: optionalGroupSizeSchema,

@@ -90,6 +90,8 @@ const completeInput: EditableOfferInput = {
   startDate: null,
   endDate: null,
   durationDays: 7,
+  durationDaysConfirmed: true,
+  durationNights: 6,
   groupSizeMin: null,
   groupSizeMax: null,
   priceFrom: 3100,
@@ -192,7 +194,11 @@ const fillEditor = async (value: EditableOfferInput) => {
   setValue("Tytuł wyjazdu", value.title);
   setValue("Adres URL oferty", value.slug);
   setValue("Miejsce", value.location);
-  setValue("Liczba dni", String(value.durationDays));
+  if (screen.queryByLabelText("Liczba nocy")) {
+    setValue("Liczba nocy", String(value.durationNights ?? ""));
+  } else {
+    setValue("Liczba dni", String(value.durationDays));
+  }
   setValue("Cena od", String(value.priceFrom));
   setValue("Krótki opis", value.shortDescription);
   setValue("Adres zapisów", value.bookingUrl);
@@ -205,7 +211,6 @@ const fillEditor = async (value: EditableOfferInput) => {
 
   await user.click(screen.getByRole("tab", { name: "Cena" }));
   setValue("W cenie 1", required(value.content.included[0]));
-  setValue("Poza ceną 1", required(value.content.excluded[0]));
 
   await user.click(screen.getByRole("tab", { name: "W programie" }));
   setValue("Dzień 1 — nazwa", required(value.content.schedule[0]).day);
@@ -418,6 +423,7 @@ describe("admin offer editor route", () => {
     mockedSetOfferStatus.mockResolvedValue(readyDraftOffer);
     await renderAdminEditor({ slug: readyPublishedOffer.slug });
     setValue("Tytuł wyjazdu", "");
+    await user.click(screen.getByLabelText("Więcej działań"));
     await user.click(screen.getByRole("button", { name: "Cofnij publikację" }));
     await waitFor(() =>
       expect(mockedSetOfferStatus).toHaveBeenCalledWith(readyPublishedOffer.id, "draft"),
@@ -621,7 +627,12 @@ describe("admin offer editor route", () => {
     await user.click(screen.getByRole("button", { name: "Zapisz szkic" }));
 
     await waitFor(() => expect(mockedCreateOffer).toHaveBeenCalled());
-    expect(mockedCreateOffer.mock.calls[0]?.[0]).toEqual(completeInput);
+    expect(mockedCreateOffer.mock.calls[0]?.[0]).toMatchObject({
+      ...completeInput,
+      content: { ...completeInput.content, excluded: [] },
+      durationDays: 7,
+      durationNights: null,
+    });
     await waitFor(() => expect(router.state.location.pathname).toBe(`/admin/${draftOffer.slug}`));
     expect(mockedSetOfferStatus).not.toHaveBeenCalled();
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["admin-offers"] });
@@ -692,6 +703,7 @@ describe("admin offer editor route", () => {
     const { queryClient } = await renderAdminEditor({ slug: publishedOffer.slug });
     const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
 
+    await user.click(screen.getByLabelText("Więcej działań"));
     await user.click(screen.getByRole("button", { name: "Cofnij publikację" }));
 
     await waitFor(() =>

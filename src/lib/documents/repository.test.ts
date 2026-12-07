@@ -1,13 +1,20 @@
 import { required } from "@/test/required";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockedSupabase = vi.hoisted(() => ({ from: vi.fn(), storage: { from: vi.fn() } }));
+const mockedSupabase = vi.hoisted(() => ({
+  from: vi.fn(),
+  rpc: vi.fn(),
+  storage: { from: vi.fn() },
+}));
 vi.mock("../supabase", () => ({ supabase: mockedSupabase }));
 
 import {
   DocumentCleanupPendingError,
   deleteContactDocument,
   listPublicContactDocuments,
+  listAdminContactDocuments,
+  getPublicContactDocument,
+  reorderContactDocuments,
   retryContactDocumentObjectCleanup,
   uploadContactDocument,
 } from "./repository";
@@ -54,9 +61,66 @@ afterEach(() => {
 });
 
 describe("contact document repository", () => {
-  it("lists metadata with a readable signed URL", async () => {
+  it("sends the category, position snapshot and requested order to the atomic RPC", async () => {
+    mockedSupabase.rpc.mockResolvedValue({ error: null });
+    const documents = [
+      {
+        id: documentId,
+        title: "Pierwszy",
+        path,
+        position: 0,
+        category: "trips" as const,
+        signedUrl: null,
+      },
+      {
+        id: uploadId,
+        title: "Drugi",
+        path,
+        position: 2,
+        category: "trips" as const,
+        signedUrl: null,
+      },
+    ];
+    await reorderContactDocuments("trips", documents, [uploadId, documentId]);
+    expect(mockedSupabase.rpc).toHaveBeenCalledWith("reorder_contact_documents", {
+      p_category: "trips",
+      p_snapshot: [
+        { id: documentId, position: 0 },
+        { id: uploadId, position: 2 },
+      ],
+      p_order: [uploadId, documentId],
+    });
+    mockedSupabase.rpc.mockResolvedValue({ error: { code: "40001" } });
+    await expect(
+      reorderContactDocuments("trips", documents, [uploadId, documentId]),
+    ).rejects.toThrow("Nie udało się zmienić kolejności");
+  });
+
+  it("lists public metadata without signing storage URLs", async () => {
     mockedSupabase.from.mockReturnValue(query({ data: [row], error: null }));
-    await expect(listPublicContactDocuments()).resolves.toEqual([
+    const result = await listPublicContactDocuments();
+    expect(result[0]?.signedUrl).toBeNull();
+    expect(mockedSupabase.storage.from).not.toHaveBeenCalled();
+  });
+
+  it("loads a document by record UUID and downloads its stored path", async () => {
+    const q = query({ data: row, error: null });
+    const file = new Blob(["pdf"], { type: "application/pdf" });
+    const download = vi.fn().mockResolvedValue({ data: file, error: null });
+    mockedSupabase.from.mockReturnValue(q);
+    mockedSupabase.storage.from.mockReturnValue({ download });
+    await expect(getPublicContactDocument(documentId)).resolves.toMatchObject({
+      document: { id: documentId },
+      file,
+    });
+    expect(q.eq).toHaveBeenCalledWith("id", documentId);
+    expect(download).toHaveBeenCalledWith(path);
+    await expect(getPublicContactDocument("invalid")).resolves.toBeNull();
+  });
+
+  it("lists admin metadata with a readable signed URL", async () => {
+    mockedSupabase.from.mockReturnValue(query({ data: [row], error: null }));
+    await expect(listAdminContactDocuments()).resolves.toEqual([
       {
         id: documentId,
         title: "Regulamin",

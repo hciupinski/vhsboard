@@ -98,18 +98,28 @@ their semantic colors. Hover never becomes a requirement for touch use.
 - Detail pages pair a generous hero with concise trip facts, then organise
   longer content into readable sections: story, highlights, schedule, what is
   included, gallery, and related trips.
+- Price details use distinct cards for included items, mandatory costs and
+  refundable deposits and optional costs. The mandatory-cost list is labelled
+  “Poza ceną”, with amounts right-aligned beside their descriptions. Hide
+  empty groups; optional costs collapse on narrow screens. Camp term prices
+  remain in the price section.
 - Trip and camp detail pages use a persistent mobile booking bar with safe-area
   spacing. Camp bookings link to the terms section when terms exist; otherwise
   they use the external booking URL. The floating booking action is desktop-only.
-- In trip and camp category and detail sections, justify prose descriptions on
-  mobile and allow automatic hyphenation. At the desktop breakpoint, align descriptions to the
-  start of the line.
+- Align long-form public copy and FAQ answers to the start on mobile. FAQ answers
+  may be justified from the desktop breakpoint; offer descriptions remain start-aligned.
 
 ### Admin CMS
 
-- Keep the editor calm, light, and functional: restrained surfaces, grouped
-  form fields, tabs for content categories, status badges, and explicit save or
-  publish actions.
+- Use the vertical section tabs in the desktop offer editor and the section
+  selector on narrow screens. Keep save and publication actions in the editor
+  header. Validation summaries open the relevant section and focus an invalid
+  control when available.
+- Use compact rows for repeatable price and insurance fields. Put secondary
+  details in collapsible groups and keep the main labels legible on narrow
+  screens. Accommodation uses the same disclosure pattern and shows photo
+  thumbnails in the assignment controls. Refresh those choices when the photo
+  manager reports a change, keeping pending form edits intact.
 - Retain the same rounded forms, warm palette, and typography, but do not use
   decorative hero treatment that slows operational work.
 - Keep destructive actions visually distinct and accessible; an icon alone is

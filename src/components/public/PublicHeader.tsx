@@ -15,8 +15,8 @@ import {
 
 const navigationItems = [
   { to: "/wyjazdy", label: "Wyjazdy" },
-  { to: "/eventy", label: "Eventy" },
   { to: "/obozy", label: "Obozy" },
+  { to: "/eventy", label: "Eventy" },
   { to: "/o-nas", label: "O nas" },
   { to: "/kontakt", label: "Kontakt" },
 ] as const;

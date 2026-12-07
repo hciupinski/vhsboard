@@ -75,7 +75,7 @@ function HalfDayCampsPage() {
             <h1 className="mt-3 max-w-3xl text-5xl leading-[0.95] text-background text-shadow-md text-shadow-foreground/50 sm:text-7xl">
               ZAJAWKOWE OBOZY
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-background text-shadow-md text-shadow-foreground/50 sm:text-lg lg:mt-6 lg:text-background/85 max-lg:text-justify max-lg:hyphens-auto">
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-background text-shadow-md text-shadow-foreground/50 sm:text-lg lg:mt-6 lg:text-background/85 text-start">
               Twoje dziecko nie usiedzi w miejscu? Mamy na to sposób! Gwarantujemy zero nudy,
               maksimum ruchu i świetną atmosferę pod okiem instruktorów.
             </p>
@@ -125,15 +125,16 @@ function HalfDayCampsPage() {
                 alt="Uczestnik obozu wakeboardowego na jeziorze podczas letnich zajęć"
                 className="absolute inset-0 -z-20 size-full object-cover object-center"
               />
-              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground via-foreground/75 to-foreground/10" />
+              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground/90 via-foreground/50 to-transparent" />
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground">
                 Lato
               </p>
               <h3 className="mt-3 text-3xl sm:text-4xl">WODA | WAKEBOARD</h3>
-              <p className="mt-4 max-w-xl leading-relaxed text-background/90 max-lg:text-justify max-lg:hyphens-auto">
+              <p className="mt-4 max-w-xl leading-relaxed text-background/90 text-start">
                 Wakeboard, skimboard, deskorolka, SUP i masa aktywności, które dzieciaki kochają
-                najbardziej! Małe grupy, 100% czasu na świeżym powietrzu i program, w którym jest
-                miejsce zarówno na naukę, jak i dobrą zabawę.
+                najbardziej! Nasze obozy i półkolonie sportowe to małe grupy, dużo ruchu na świeżym
+                powietrzu i czas zarówno na naukę, jak i dobrą zabawę. Zapraszamy dzieci i młodzież
+                z Łodzi oraz całego województwa łódzkiego.
               </p>
             </article>
             <article className="relative isolate min-h-[25rem] overflow-hidden rounded-3xl border border-border bg-foreground p-6 text-background shadow-warm sm:p-8 flex flex-col justify-end">
@@ -144,25 +145,56 @@ function HalfDayCampsPage() {
                 alt="Snowboardzista w czerwonej kurtce podczas zimowej jazdy w górach"
                 className="absolute inset-0 -z-20 size-full object-cover object-center"
               />
-              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground/50 via-foreground/40 to-foreground/[0.075]" />
+              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground/80 via-foreground/40 to-transparent" />
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground">
                 Zima
               </p>
               <h3 className="mt-3 text-3xl sm:text-4xl">ŚNIEG | SNOWBOARD</h3>
-              <p className="mt-4 max-w-xl leading-relaxed text-background/90 max-lg:text-justify max-lg:hyphens-auto">
-                Uczestnicy — od początkujących po zaawansowanych riderów — codziennie trenują pod
-                okiem doświadczonych instruktorów. Kładziemy duży nacisk na freestyle, ale także
-                doskonalimy technikę jazdy.
+              <p className="mt-4 max-w-xl leading-relaxed text-background/90 text-start">
+                Obozy snowboardowe dla dzieci i młodzieży, na których liczą się jazda, progres i
+                dobra ekipa. Pod okiem doświadczonych instruktorów doskonalimy technikę i rozwijamy
+                umiejętności freestyle na snowparkach. Zapraszamy dzieci i młodzież na zimowiska z
+                Łodzi.
               </p>
             </article>
           </div>
         </section>
         <FaqSection
           headingId="camp-faq-heading"
-          descriptionClassName="lg:max-w-none max-lg:text-justify max-lg:hyphens-auto"
+          descriptionClassName="lg:max-w-none text-start"
           items={campFaqItems}
           description="Zebraliśmy odpowiedzi na najczęstsze pytania rodziców dotyczące naszych obozów i półkolonii – od zapisów i szkolenia po opiekę, sprzęt i organizację."
         />
+        <section
+          className="border-t border-border bg-secondary/55 py-12 sm:py-14"
+          aria-labelledby="camps-video-heading"
+        >
+          <div className="mx-auto max-w-6xl px-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+              VHSBOARD w ruchu
+            </p>
+            <h2
+              id="camps-video-heading"
+              className="mt-3 text-4xl leading-[0.95] uppercase sm:text-5xl"
+            >
+              ZOBACZ NASZE OBOZY
+            </h2>
+            <p className="mt-5 max-w-2xl lg:max-w-none text-lg leading-relaxed text-muted-foreground text-start">
+              Poznaj atmosferę obozów VHSBOARD — dużo ruchu, dobra zabawa i wspólna zajawka.
+            </p>
+            <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-foreground shadow-warm">
+              <iframe
+                className="aspect-video w-full"
+                src="https://www.youtube-nocookie.com/embed/wff_iv8QJ4c"
+                title="Obozy VHSBOARD"
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </section>
       </main>
       <PublicFooter />
     </div>

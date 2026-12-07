@@ -1,0 +1,14 @@
+begin;
+select plan(10);
+select ok(public.vhs_valid_price_items('{}'::jsonb), 'legacy content is valid');
+select ok(public.vhs_valid_price_items('{"optionalCosts":[{"name":"Rabat","description":"","amount":-100.50,"currency":"EUR"}]}'::jsonb), 'optional discount is valid');
+select ok(not public.vhs_valid_price_items('{"mandatoryCosts":[{"name":"Dopłata","description":"","amount":-1,"currency":"PLN"}]}'::jsonb), 'mandatory amount cannot be negative');
+select ok(not public.vhs_valid_price_items('{"refundableDeposits":[{"name":"Kaucja","description":"","amount":-1,"currency":"PLN"}]}'::jsonb), 'deposit cannot be negative');
+select ok(not public.vhs_valid_price_items('{"optionalCosts":[{"name":" ","description":"","amount":1,"currency":"PLN"}]}'::jsonb), 'name is required');
+select ok(not public.vhs_valid_price_items('{"optionalCosts":[{"name":"Opcja","description":"","amount":1.001,"currency":"PLN"}]}'::jsonb), 'amount has at most two decimals');
+select ok(not public.vhs_valid_price_items('{"optionalCosts":[{"name":"Opcja","description":"","amount":1,"currency":"USD"}]}'::jsonb), 'currency is constrained');
+select ok(not (public.vhs_content_base('{"optionalCosts":[],"excluded":["Dojazd"]}'::jsonb) ? 'optionalCosts'), 'legacy validator receives base content');
+select ok(public.is_valid_trip_content('{"paragraphs":["Opis"],"highlights":["Program"],"included":["Nocleg"],"excluded":[],"schedule":[{"day":"Dzień 1","text":"Przyjazd"}]}'::jsonb), 'trip permits empty legacy excluded list');
+select ok(public.is_valid_day_camp_content('{"paragraphs":["Opis"],"highlights":["Program"],"included":["Opieka"],"excluded":[],"dayProgram":[{"time":"09:00","text":"Zajęcia"}],"venueDescription":"Stok","parentInfo":{"ageRange":"7-12","supervision":"Opieka","safety":"Bezpieczeństwo"},"terms":[{"label":"Turnus","startDate":"2027-02-01","endDate":"2027-02-05","bookingUrl":"https://example.test","priceOptions":[{"label":"Cena","price":100}]}]}'::jsonb), 'camp permits empty legacy excluded list');
+select * from finish();
+rollback;

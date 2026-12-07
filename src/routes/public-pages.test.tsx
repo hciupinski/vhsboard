@@ -320,11 +320,11 @@ describe("static public pages", () => {
     await renderRoute("/", HomeRoute);
 
     expect(await screen.findByRole("heading", { name: "ROZKŁAD JAZDY" })).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: homeTrip.title })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: new RegExp(homeTrip.title) })).toHaveAttribute(
       "href",
       "/wyjazdy/atlantic-surf-week",
     );
-    expect(screen.getByRole("link", { name: homeCamp.title })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: new RegExp(homeCamp.title) })).toHaveAttribute(
       "href",
       "/obozy/wakeboardowe-lato",
     );
@@ -527,13 +527,10 @@ describe("static public pages", () => {
       /Od zawsze jesteśmy lokalnym biurem podróży/i,
       /Certyfikowany instruktor snowboardu i surfingu/i,
     ]) {
-      expect(screen.getByText(copy).parentElement).toHaveClass(
-        "max-lg:text-justify",
-        "max-lg:hyphens-auto",
-      );
+      expect(screen.getByText(copy).parentElement).toHaveClass("text-start");
     }
-    for (const copy of [/Zmieniają się miejsca i warunki/i, /Poznaj nas bliżej - sprawdź/i]) {
-      expect(screen.getByText(copy)).toHaveClass("max-lg:text-justify", "max-lg:hyphens-auto");
+    for (const copy of [/Poznaj atmosferę wyjazdów VHS/i, /Poznaj nas bliżej - sprawdź/i]) {
+      expect(screen.getByText(copy)).toHaveClass("text-start");
     }
   });
 
@@ -541,7 +538,7 @@ describe("static public pages", () => {
     const home = await renderRoute("/", HomeRoute);
     expect(
       screen.getByText(
-        "Obozy i półkolonie dla dzieci i młodzieży - dobra zabawa w małych grupach.",
+        "Obozy i półkolonie sportowe dla dzieci i młodzieży - dobra zabawa w małych grupach.",
       ),
     ).toBeInTheDocument();
     expect(

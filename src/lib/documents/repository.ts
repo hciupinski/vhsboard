@@ -78,7 +78,33 @@ const listContactDocuments = async (): Promise<ContactDocument[]> => {
   return rows.map((row) => toDocument(row, signedUrls.get(row.storage_path) ?? null));
 };
 
-export const listPublicContactDocuments = listContactDocuments;
+export const listPublicContactDocuments = async (): Promise<ContactDocument[]> => {
+  const { data, error } = await supabase
+    .from("contact_documents")
+    .select(COLUMNS)
+    .order("position", { ascending: true });
+  if (error || !Array.isArray(data))
+    throw new DocumentRepositoryError("Nie udało się pobrać dokumentów.", { cause: error });
+  return data.map((row) => toDocument(row));
+};
+
+export const getPublicContactDocument = async (
+  id: string,
+): Promise<{ document: ContactDocument; file: Blob } | null> => {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
+  const { data, error } = await supabase
+    .from("contact_documents")
+    .select(COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new DocumentRepositoryError("Nie udało się pobrać dokumentu.", { cause: error });
+  if (data === null) return null;
+  const document = toDocument(data);
+  const result = await supabase.storage.from(BUCKET).download(document.path);
+  if (result.error || !result.data)
+    throw new DocumentRepositoryError("Nie udało się pobrać pliku.", { cause: result.error });
+  return { document, file: result.data };
+};
 export const listAdminContactDocuments = listContactDocuments;
 
 export const uploadContactDocument = async (
@@ -169,4 +195,20 @@ export const updateContactDocument = async (
     .eq("id", id);
   if (error)
     throw new DocumentRepositoryError("Nie udało się zapisać dokumentu.", { cause: error });
+};
+
+export const reorderContactDocuments = async (
+  category: DocumentCategory | null,
+  snapshot: ContactDocument[],
+  order: string[],
+): Promise<void> => {
+  const { error } = await supabase.rpc("reorder_contact_documents", {
+    p_category: category,
+    p_snapshot: snapshot.map(({ id, position }) => ({ id, position })),
+    p_order: order,
+  });
+  if (error)
+    throw new DocumentRepositoryError("Nie udało się zmienić kolejności dokumentów.", {
+      cause: error,
+    });
 };
