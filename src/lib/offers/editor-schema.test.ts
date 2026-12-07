@@ -424,11 +424,6 @@ describe("editor offer input schema", () => {
       "content.included",
     ],
     [
-      "empty excluded list",
-      { content: { ...completeInput.content, excluded: ["  "] } },
-      "content.excluded",
-    ],
-    [
       "empty schedule day",
       { content: { ...completeInput.content, schedule: [{ day: "", text: "Przyjazd." }] } },
       "content.schedule.0.day",
@@ -437,6 +432,16 @@ describe("editor offer input schema", () => {
     "rejects %s",
     (_name, patch, path) => {
       expect(fieldErrorsFor(mergeInput(patch))).toHaveProperty(path);
+    },
+  );
+
+  it.each([completeInput, completeDayCamp])(
+    "accepts offers without legacy excluded items",
+    (offer) => {
+      expect(
+        editorOfferInputSchema.safeParse({ ...offer, content: { ...offer.content, excluded: [] } })
+          .success,
+      ).toBe(true);
     },
   );
 

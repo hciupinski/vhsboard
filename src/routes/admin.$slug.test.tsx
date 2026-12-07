@@ -211,7 +211,6 @@ const fillEditor = async (value: EditableOfferInput) => {
 
   await user.click(screen.getByRole("tab", { name: "Cena" }));
   setValue("W cenie 1", required(value.content.included[0]));
-  setValue("Poza ceną 1", required(value.content.excluded[0]));
 
   await user.click(screen.getByRole("tab", { name: "W programie" }));
   setValue("Dzień 1 — nazwa", required(value.content.schedule[0]).day);
@@ -630,6 +629,7 @@ describe("admin offer editor route", () => {
     await waitFor(() => expect(mockedCreateOffer).toHaveBeenCalled());
     expect(mockedCreateOffer.mock.calls[0]?.[0]).toMatchObject({
       ...completeInput,
+      content: { ...completeInput.content, excluded: [] },
       durationDays: 7,
       durationNights: null,
     });

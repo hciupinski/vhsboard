@@ -19,8 +19,7 @@ type CommonProps = {
 export function OfferPriceSection({ content, errors, disabled, onChange }: CommonProps) {
   const priceNote = content.priceNote ?? "";
   const noteError = errorFor(errors, "content.priceNote");
-  const listChange = (field: "included" | "excluded", next: string[]) =>
-    onChange({ ...content, [field]: next });
+  const listChange = (next: string[]) => onChange({ ...content, included: next });
   return (
     <>
       <fieldset
@@ -35,24 +34,13 @@ export function OfferPriceSection({ content, errors, disabled, onChange }: Commo
             values={content.included}
             placeholder="Opieka instruktorów"
             error={errorFor(errors, "content.included")}
-            onChange={(next) => listChange("included", next)}
-          />
-        </div>
-        <div className="min-w-0">
-          <ListField
-            reorderable
-            disabled={disabled}
-            label="Poza ceną"
-            values={content.excluded}
-            placeholder="Dojazd na miejsce"
-            error={errorFor(errors, "content.excluded")}
-            onChange={(next) => listChange("excluded", next)}
+            onChange={listChange}
           />
         </div>
       </fieldset>
       {(
         [
-          ["mandatoryCosts", "Obowiązkowe dopłaty"],
+          ["mandatoryCosts", "Poza ceną"],
           ["optionalCosts", "Opcje dodatkowe i rabaty"],
           ["refundableDeposits", "Kaucje zwrotne"],
         ] as const
@@ -227,7 +215,7 @@ export function OfferPriceSection({ content, errors, disabled, onChange }: Commo
           />
         </EditorField>
         <p id="price-note-hint" className="mt-2 text-sm text-muted-foreground">
-          Opcjonalny tekst widoczny pod listami „W cenie” i „Poza ceną” w publicznej ofercie.
+          Opcjonalny tekst widoczny pod szczegółami ceny w publicznej ofercie.
         </p>
       </div>
     </>

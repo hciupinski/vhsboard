@@ -3,7 +3,7 @@ import { BookingButton } from "@/components/offers/BookingButton";
 import { getTodayInWarsaw } from "@/lib/offers/home-offers";
 import { hasFutureBooking } from "@/lib/offers/offer-timing";
 import { useRef, type ReactNode } from "react";
-import { Bus, Car, Check, Plane, TrainFront, X, Route } from "lucide-react";
+import { Bus, Car, Check, Plane, TrainFront, Route } from "lucide-react";
 import { OfferGallery } from "@/components/offers/OfferGallery";
 import { OfferHighlights } from "./OfferHighlights";
 import { OfferStoryImages } from "./OfferStoryImages";
@@ -39,18 +39,31 @@ function Price({ value }: { value: ExtraPrice }) {
     </p>
   );
 }
-function PriceItems({ items }: { items: NonNullable<PublicOffer["content"]["mandatoryCosts"]> }) {
+function PriceItems({
+  items,
+  aligned = false,
+}: {
+  items: NonNullable<PublicOffer["content"]["mandatoryCosts"]>;
+  aligned?: boolean;
+}) {
   return (
     <ul className="mt-2 divide-y text-sm">
       {items.map((item, index) => (
-        <li key={index} className="flex flex-wrap justify-between gap-2 py-2">
-          <div>
+        <li
+          key={index}
+          className={
+            aligned
+              ? "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 py-2"
+              : "flex flex-wrap justify-between gap-2 py-2"
+          }
+        >
+          <div className="min-w-0 break-words">
             <p className="font-semibold">{item.name}</p>
             {item.description && (
               <p className="whitespace-pre-line text-muted-foreground">{item.description}</p>
             )}
           </div>
-          <p className="font-semibold text-primary">
+          <p className="whitespace-nowrap text-right font-semibold text-primary">
             {new Intl.NumberFormat("pl-PL", { style: "currency", currency: item.currency }).format(
               item.amount,
             )}
@@ -177,8 +190,8 @@ export function OfferDetailSections({
                 </p>
                 {content.mandatoryCosts?.length ? (
                   <section>
-                    <h3 className="mt-2 text-2xl">Obowiązkowe dopłaty</h3>
-                    <PriceItems items={content.mandatoryCosts} />
+                    <h3 className="mt-2 text-2xl">Poza ceną</h3>
+                    <PriceItems items={content.mandatoryCosts} aligned />
                   </section>
                 ) : null}
                 {content.refundableDeposits?.length ? (
@@ -200,24 +213,6 @@ export function OfferDetailSections({
                 <h3 className="text-2xl">Opcje dodatkowe</h3>
                 <PriceItems items={content.optionalCosts} />
               </div>
-            </section>
-          ) : null}
-          {content.excluded.length ? (
-            <section className="mt-4 rounded-2xl border border-border bg-secondary p-5 sm:p-6">
-              <h3 className="text-2xl">Poza ceną</h3>
-              <ul className="mt-4 space-y-3">
-                {content.excluded.map((item, i) => (
-                  <li key={i} className="flex gap-3 text-base text-muted-foreground">
-                    <span
-                      aria-hidden="true"
-                      className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-muted-foreground/60"
-                    >
-                      <X className="size-3" />
-                    </span>
-                    <span className="whitespace-pre-line break-words">{item}</span>
-                  </li>
-                ))}
-              </ul>
             </section>
           ) : null}
           {content.priceNote ? (

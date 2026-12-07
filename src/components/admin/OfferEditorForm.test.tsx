@@ -151,13 +151,14 @@ describe("OfferEditorForm", () => {
       );
       await user.click(screen.getByRole("tab", { name: "Cena" }));
       await user.click(screen.getByRole("button", { name: "Przesuń pozycję „W cenie” 1 w dół" }));
-      await user.click(screen.getByRole("button", { name: "Przesuń pozycję „Poza ceną” 1 w dół" }));
+      expect(screen.queryByLabelText("Poza ceną 1")).not.toBeInTheDocument();
+      expect(screen.getByText("Poza ceną", { selector: "legend" })).toBeVisible();
       expect(onChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           content: expect.objectContaining({
             highlights: ["Druga", "Pierwsza"],
             included: ["Szkolenie", "Nocleg"],
-            excluded: ["Sprzęt", "Dojazd"],
+            excluded: ["Dojazd", "Sprzęt"],
           }),
         }),
       );
@@ -952,7 +953,7 @@ describe("OfferEditorForm", () => {
 
     await user.click(screen.getByRole("tab", { name: "Cena" }));
     expect(screen.getByLabelText("W cenie 1")).toBeDisabled();
-    expect(screen.getByLabelText("Poza ceną 1")).toBeDisabled();
+    expect(screen.queryByLabelText("Poza ceną 1")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "W programie" }));
     expect(screen.getByRole("button", { name: "Dodaj dzień" })).toBeDisabled();
@@ -1074,7 +1075,6 @@ describe("OfferEditorForm", () => {
       ["content.highlights.0", "W programie"],
       ["content.schedule.0.text", "W programie"],
       ["content.included.0", "Cena"],
-      ["content.excluded.0", "Cena"],
       ["content.mandatoryCosts.0.amount", "Cena"],
       ["content.optionalCosts.0.name", "Cena"],
       ["content.refundableDeposits.0.currency", "Cena"],

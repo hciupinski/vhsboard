@@ -99,7 +99,8 @@ their semantic colors. Hover never becomes a requirement for touch use.
   longer content into readable sections: story, highlights, schedule, what is
   included, gallery, and related trips.
 - Price details use distinct cards for included items, mandatory costs and
-  refundable deposits, optional costs, and the independent excluded list. Hide
+  refundable deposits and optional costs. The mandatory-cost list is labelled
+  “Poza ceną”, with amounts right-aligned beside their descriptions. Hide
   empty groups; optional costs collapse on narrow screens. Camp term prices
   remain in the price section.
 - Trip and camp detail pages use a persistent mobile booking bar with safe-area
