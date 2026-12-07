@@ -129,7 +129,7 @@ protect against older editors. The CMS uploads photos to the existing accommodat
 gallery before assigning them to properties. Removing a property also removes its
 linked surcharge entries, while its uploaded photos remain in the gallery.
 Keep v2 normalization and legacy compatibility at the shared form/data boundaries.
-The price note is optional public copy beneath the included and excluded lists.
+The price note is optional public copy beneath the price details.
 An enabled Training section can publish with an introduction alone. Transport
 accepts several modes with a shared description and journey, or one journey per
 camp term. Self-arrival alone needs no journey. Existing single-mode offers
@@ -358,6 +358,6 @@ success and reference checks. Failed cleanup exposes a safe retry. An uncertain
 RPC response must never cause deletion of a referenced new map. Normal private
 Storage, signed URL TTL and RLS boundaries apply.
 
-Oferty mogą zawierać uporządkowane pozycje obowiązkowych dopłat, opcji dodatkowych i zwrotnych kaucji. Każda pozycja ma nazwę, opis, kwotę i walutę PLN albo EUR; ujemne kwoty są dostępne tylko w opcjach dodatkowych. Historyczna lista „Poza ceną” pozostaje niezależna.
+Oferty mogą zawierać uporządkowane pozycje obowiązkowych dopłat, opcji dodatkowych i zwrotnych kaucji. Każda pozycja ma nazwę, opis, kwotę i walutę PLN albo EUR; ujemne kwoty są dostępne tylko w opcjach dodatkowych. Obowiązkowe dopłaty są oznaczone jako „Poza ceną”. Dawna tekstowa lista pozostaje w zapisanych danych ze względu na zgodność, ale nie jest wyświetlana ani edytowana.
 
 Dokumenty kontaktowe mają publiczny podgląd pod `/dokumenty/:id` (UUID rekordu). Przeglądarka pobiera metadane i plik z Supabase zgodnie z RLS; link do podglądu pozostaje stały przez czas istnienia rekordu. Ten sam podgląd pokazuje aktualny PDF wypożyczalni pod stałym adresem `/dokumenty/oferta-wypozyczalni`, z powrotem do strony wypożyczalni.

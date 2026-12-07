@@ -32,7 +32,7 @@ export const dayCampContentSchema = z.object({
   highlights: z.array(requiredTextSchema).min(1),
   highlightIcons: z.array(z.string().max(40)).optional(),
   included: z.array(requiredTextSchema).min(1),
-  excluded: z.array(requiredTextSchema).min(1),
+  excluded: z.array(requiredTextSchema),
   dayProgram: z
     .array(
       z.object({

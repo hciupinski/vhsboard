@@ -121,7 +121,6 @@ export function OfferEditorForm({
     highlights: ["content.highlights", dayCamp ? "content.dayProgram" : "content.schedule"],
     inout: [
       "content.included",
-      "content.excluded",
       "content.priceNote",
       "content.mandatoryCosts",
       "content.optionalCosts",

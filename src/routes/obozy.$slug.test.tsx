@@ -150,7 +150,7 @@ describe("day-camp detail route", () => {
     expect(await screen.findByRole("heading", { name: "O obozie" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "W programie" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "W cenie" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Poza ceną" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Poza ceną" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Galeria" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Turnusy i ceny" })).not.toBeInTheDocument();
     const price = screen.getByRole("region", { name: "Cena" });

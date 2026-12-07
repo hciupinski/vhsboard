@@ -208,7 +208,7 @@ const tripEditorOfferInputSchema = z
           highlights: nonEmptyList,
           highlightIcons: z.array(z.string().max(40)).optional(),
           included: nonEmptyList,
-          excluded: nonEmptyList,
+          excluded: z.array(z.string()),
           schedule: scheduleSchema,
           ...contentSectionsShape,
         },
@@ -334,7 +334,7 @@ const dayCampContentSchema = z.object({
   highlights: nonEmptyList,
   highlightIcons: z.array(z.string().max(40)).optional(),
   included: nonEmptyList,
-  excluded: nonEmptyList,
+  excluded: z.array(z.string()),
   dayProgram: z
     .array(
       z.object({

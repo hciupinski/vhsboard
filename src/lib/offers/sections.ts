@@ -64,7 +64,6 @@ export function getOfferSections(offer: PublicOffer): OfferSection[] {
       case "inout":
         return (
           content.included.length > 0 ||
-          content.excluded.length > 0 ||
           !!content.mandatoryCosts?.length ||
           !!content.optionalCosts?.length ||
           !!content.refundableDeposits?.length ||
