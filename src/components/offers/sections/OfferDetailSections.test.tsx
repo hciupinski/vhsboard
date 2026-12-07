@@ -318,11 +318,24 @@ describe("structured price information", () => {
     ];
     render(<OfferDetailSections offer={offer} sidebar={null} />);
     const section = screen.getByRole("region", { name: "Cena" });
-    expect(section).toHaveTextContent("Cena od osoby");
+    expect(section).not.toHaveTextContent("Cena od osoby");
     expect(screen.getByText("Opłata lokalna")).toBeVisible();
     expect(screen.getByText("Kaucja")).toBeVisible();
     expect(screen.getByText("Opcje dodatkowe", { selector: "summary" })).toBeInTheDocument();
     expect(section).toHaveTextContent("Rabat młodzieżowy");
     expect(screen.getByRole("heading", { name: "Poza ceną" })).toBeVisible();
+  });
+  it("hides empty price groups while preserving excluded-only offers", () => {
+    const offer = sectionOffer();
+    offer.content.included = [];
+    offer.content.excluded = ["Przelot"];
+    offer.content.mandatoryCosts = [];
+    offer.content.optionalCosts = [];
+    offer.content.refundableDeposits = [];
+    render(<OfferDetailSections offer={offer} sidebar={null} />);
+    expect(screen.getByText("Przelot")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "W cenie" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Obowiązkowe dopłaty")).not.toBeInTheDocument();
+    expect(screen.queryByText("Opcje dodatkowe")).not.toBeInTheDocument();
   });
 });
