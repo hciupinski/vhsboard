@@ -98,6 +98,10 @@ their semantic colors. Hover never becomes a requirement for touch use.
 - Detail pages pair a generous hero with concise trip facts, then organise
   longer content into readable sections: story, highlights, schedule, what is
   included, gallery, and related trips.
+- Price details use distinct cards for included items, mandatory costs and
+  refundable deposits, optional costs, and the independent excluded list. Hide
+  empty groups; optional costs collapse on narrow screens. Camp term prices
+  remain in the price section.
 - Trip and camp detail pages use a persistent mobile booking bar with safe-area
   spacing. Camp bookings link to the terms section when terms exist; otherwise
   they use the external booking URL. The floating booking action is desktop-only.

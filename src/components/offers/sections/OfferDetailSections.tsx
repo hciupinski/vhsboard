@@ -18,7 +18,7 @@ import {
   type TransportType,
   type ExtraPrice,
 } from "@/lib/offers/content-v2";
-import { formatPriceFrom, formatTripDates } from "@/lib/offers/formatters";
+import { formatTripDates } from "@/lib/offers/formatters";
 
 const descriptionClassName = "whitespace-pre-line break-words text-start text-muted-foreground";
 const transportIcons: Record<TransportType, typeof Car> = {
@@ -148,63 +148,78 @@ export function OfferDetailSections({
     if (editorTab === "inout")
       body = (
         <>
-          <p className="mt-4 text-lg">
-            Cena od osoby:{" "}
-            <strong className="font-display text-2xl text-primary">
-              {formatPriceFrom(offer.priceFrom, offer.currency)}
-            </strong>
-          </p>
-          <div className="mt-4 grid gap-6 sm:grid-cols-2">
-            {[
-              { title: "W cenie", items: content.included, included: true },
-              { title: "Poza ceną", items: content.excluded, included: false },
-            ].map(({ title, items, included }) => (
-              <div key={title}>
-                <h3 className="text-2xl">{title}</h3>
-                <ul className="mt-3 space-y-3">
-                  {items.map((item, i) => (
-                    <li key={i} className="flex gap-3 text-base text-muted-foreground">
+          <div className="mt-5 grid items-stretch gap-4 sm:grid-cols-2">
+            {content.included.length ? (
+              <div className="min-w-0 rounded-2xl border border-accent/25 border-t-4 border-t-accent bg-accent/10 p-5 sm:p-6">
+                <p className="text-xs font-semibold tracking-widest text-accent uppercase">
+                  Twój pakiet
+                </p>
+                <h3 className="mt-2 text-2xl">W cenie</h3>
+                <ul className="mt-5 space-y-3">
+                  {content.included.map((item, i) => (
+                    <li key={i} className="flex gap-3 text-base">
                       <span
                         aria-hidden="true"
-                        className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${
-                          included
-                            ? "bg-primary text-primary-foreground"
-                            : "border border-muted-foreground/60 text-muted-foreground"
-                        }`}
+                        className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"
                       >
-                        {included ? <Check className="size-3" /> : <X className="size-3" />}
+                        <Check className="size-3" />
                       </span>
-                      {item}
+                      <span className="whitespace-pre-line break-words">{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-            ))}
+            ) : null}
+            {content.mandatoryCosts?.length || content.refundableDeposits?.length ? (
+              <div className="min-w-0 rounded-2xl border border-border border-t-4 border-t-primary bg-card p-5 sm:p-6">
+                <p className="text-xs font-semibold tracking-widest text-primary uppercase">
+                  Uwzględnij w budżecie
+                </p>
+                {content.mandatoryCosts?.length ? (
+                  <section>
+                    <h3 className="mt-2 text-2xl">Obowiązkowe dopłaty</h3>
+                    <PriceItems items={content.mandatoryCosts} />
+                  </section>
+                ) : null}
+                {content.refundableDeposits?.length ? (
+                  <section className={content.mandatoryCosts?.length ? "mt-6" : ""}>
+                    <h3 className="mt-2 text-2xl">Kaucje zwrotne</h3>
+                    <PriceItems items={content.refundableDeposits} />
+                  </section>
+                ) : null}
+              </div>
+            ) : null}
           </div>
-          {(
-            [
-              ["Obowiązkowe dopłaty", content.mandatoryCosts],
-              ["Kaucje zwrotne", content.refundableDeposits],
-              ["Opcje dodatkowe", content.optionalCosts],
-            ] as const
-          ).map(([title, items]) =>
-            items?.length ? (
-              <section key={title} className="mt-5 border-t border-border pt-4">
-                {title === "Opcje dodatkowe" ? (
-                  <details className="sm:hidden">
-                    <summary className="cursor-pointer font-display text-xl">{title}</summary>
-                    <PriceItems items={items} />
-                  </details>
-                ) : (
-                  <h3 className="text-xl">{title}</h3>
-                )}
-                <div className={title === "Opcje dodatkowe" ? "hidden sm:block" : ""}>
-                  {title === "Opcje dodatkowe" ? <h3 className="text-xl">{title}</h3> : null}
-                  <PriceItems items={items} />
-                </div>
-              </section>
-            ) : null,
-          )}
+          {content.optionalCosts?.length ? (
+            <section className="mt-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <details className="sm:hidden">
+                <summary className="cursor-pointer font-display text-2xl">Opcje dodatkowe</summary>
+                <PriceItems items={content.optionalCosts} />
+              </details>
+              <div className="hidden sm:block">
+                <h3 className="text-2xl">Opcje dodatkowe</h3>
+                <PriceItems items={content.optionalCosts} />
+              </div>
+            </section>
+          ) : null}
+          {content.excluded.length ? (
+            <section className="mt-4 rounded-2xl border border-border bg-secondary p-5 sm:p-6">
+              <h3 className="text-2xl">Poza ceną</h3>
+              <ul className="mt-4 space-y-3">
+                {content.excluded.map((item, i) => (
+                  <li key={i} className="flex gap-3 text-base text-muted-foreground">
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-muted-foreground/60"
+                    >
+                      <X className="size-3" />
+                    </span>
+                    <span className="whitespace-pre-line break-words">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {content.priceNote ? (
             <p className={`mt-4 text-base ${descriptionClassName}`}>{content.priceNote}</p>
           ) : null}
