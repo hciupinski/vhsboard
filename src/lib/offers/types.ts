@@ -94,6 +94,7 @@ type PublicOfferBase = {
   bookingUrl: string;
   showLastPlacesBadge: boolean;
   heroImageUrl: string | null;
+  imageUrlsFreshUntil?: number;
   images: OfferImage[];
   storyImages?: OfferImage[];
   accommodationImages: OfferImage[];

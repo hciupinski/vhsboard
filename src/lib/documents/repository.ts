@@ -124,7 +124,7 @@ export const uploadContactDocument = async (
   const { error: uploadError } = await storage.upload(
     path,
     new Blob([await file.arrayBuffer()], { type: file.type }),
-    { contentType: file.type, upsert: false },
+    { cacheControl: "3600", contentType: file.type, upsert: false },
   );
   if (uploadError)
     throw new DocumentRepositoryError("Nie udało się wgrać dokumentu.", { cause: uploadError });

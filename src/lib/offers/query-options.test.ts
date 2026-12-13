@@ -22,6 +22,30 @@ describe("public offer query options", () => {
     expect(options.refetchOnMount).toBe("always");
   });
 
+  it("keeps a reused image's original refresh deadline across metadata refetches", async () => {
+    const started = Date.now();
+    const minute = 60_000;
+    const client = new QueryClient();
+    const options = publishedOffersQueryOptions();
+    repository.listPublishedOffers.mockResolvedValue([
+      { slug: "surf", imageUrlsFreshUntil: started + 45 * minute },
+    ]);
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(started + 44 * minute);
+      await client.fetchQuery(options);
+      vi.setSystemTime(started + 45 * minute - 1);
+      await client.fetchQuery(options);
+      expect(repository.listPublishedOffers).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(started + 45 * minute);
+      await client.fetchQuery(options);
+      expect(repository.listPublishedOffers).toHaveBeenCalledTimes(2);
+    } finally {
+      client.clear();
+      vi.useRealTimers();
+    }
+  });
+
   it("scopes the detail key and repository call to its slug", async () => {
     const offer = { slug: "atlantic-surf-week" };
     repository.getPublishedOfferBySlug.mockResolvedValue(offer);

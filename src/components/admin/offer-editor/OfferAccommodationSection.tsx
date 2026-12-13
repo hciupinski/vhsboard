@@ -1,6 +1,6 @@
 import { OFFER_LONG_TEXT_MAX_LENGTH } from "@/lib/offers/text-limits";
-import { useEffect, useState, type ReactNode } from "react";
-import type { OfferImage } from "@/lib/offers/types";
+import { type ReactNode } from "react";
+import { useOfferGallery } from "../use-offer-gallery";
 import { adminSelectClassName, Input } from "@/components/admin/form-controls";
 import { ImageIcon } from "lucide-react";
 import { OfferDisclosure } from "./OfferDisclosure";
@@ -21,7 +21,6 @@ export function OfferAccommodationSection({
   onChange,
   imageManager,
   offerId,
-  imageRevision = 0,
 }: {
   content: Content;
   errors: Record<string, string>;
@@ -29,7 +28,6 @@ export function OfferAccommodationSection({
   onChange: (content: Content) => void;
   imageManager?: ReactNode | undefined;
   offerId?: string | undefined;
-  imageRevision?: number | undefined;
 }) {
   const enabled = sectionIsEnabled(content.accommodation);
   const imageError = errors["content.accommodation.images"];
@@ -50,7 +48,6 @@ export function OfferAccommodationSection({
             onChange={onChange}
             disabled={disabled}
             offerId={offerId}
-            imageRevision={imageRevision}
             hasImageManager={Boolean(imageManager)}
           />
           {imageError ? (
@@ -158,7 +155,6 @@ function AccommodationHouses({
   onChange,
   disabled,
   offerId,
-  imageRevision,
   hasImageManager,
   errors,
 }: {
@@ -166,41 +162,18 @@ function AccommodationHouses({
   onChange: (content: Content) => void;
   disabled: boolean;
   offerId?: string | undefined;
-  imageRevision: number;
   hasImageManager: boolean;
   errors: Record<string, string>;
 }) {
   const accommodation = content.accommodation!;
   const houses = accommodation.houses ?? [];
   const surcharges = accommodation.surcharges ?? [];
-  const [images, setImages] = useState<OfferImage[]>([]);
-  const [error, setError] = useState("");
-  const [retry, setRetry] = useState(0);
-  const [isLoading, setIsLoading] = useState(Boolean(offerId));
-  useEffect(() => {
-    if (!offerId) return;
-    let current = true;
-    void import("@/lib/images/repository")
-      .then(({ listOfferImages }) => listOfferImages(offerId))
-      .then((rows) => {
-        if (!current) return;
-        setImages(
-          rows
-            .filter((image) => image.category === "accommodation")
-            .sort((a, b) => a.position - b.position),
-        );
-        setError("");
-      })
-      .catch(() => {
-        if (current) setError("Nie udało się odczytać zdjęć zakwaterowania.");
-      })
-      .finally(() => {
-        if (current) setIsLoading(false);
-      });
-    return () => {
-      current = false;
-    };
-  }, [offerId, imageRevision, retry]);
+  const {
+    data: images = [],
+    isLoading,
+    isError: error,
+    refetch,
+  } = useOfferGallery(offerId, "accommodation");
   const availableImageIds = new Set(images.map((image) => image.id));
   const update = (patch: Partial<NonNullable<Content["accommodation"]>>) =>
     onChange({ ...content, accommodation: { ...accommodation, ...patch } });
@@ -224,18 +197,9 @@ function AccommodationHouses({
       {error ? (
         <div className="flex flex-wrap items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            Nie udało się odczytać zdjęć zakwaterowania.
           </p>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setError("");
-              setIsLoading(true);
-              setRetry((attempt) => attempt + 1);
-            }}
-          >
+          <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>
             Spróbuj ponownie
           </Button>
         </div>

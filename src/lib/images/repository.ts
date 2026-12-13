@@ -1,3 +1,4 @@
+import { removeOfferImageUrl } from "../offers/image-url-cache";
 import { resolveAdminImageUrls } from "../offers/admin-repository";
 import { offerImageRowSchema } from "../offers/schema";
 import type { OfferImageRow } from "../offers/schema";
@@ -132,6 +133,7 @@ export const uploadOfferImage = async (
   const storage = supabase.storage.from(OFFER_IMAGES_BUCKET);
   const { error: uploadError } = await storage.upload(path, blob, {
     contentType: optimizedFile.type,
+    cacheControl: "3600",
     upsert: false,
   });
 
@@ -167,6 +169,7 @@ export const uploadOfferImage = async (
     const result = Array.isArray(data) ? data[0] : null;
     if (!result || typeof result !== "object" || !("image" in result))
       throw new ImageRepositoryError("Nie udało się odczytać mapy resortu.");
+    if (typeof result.previous_path === "string") removeOfferImageUrl(result.previous_path);
     const saved = toOfferImage(result.image);
     if (
       typeof result.previous_path === "string" &&
@@ -410,6 +413,7 @@ export const deleteOfferImage = async (imageId: string): Promise<void> => {
     });
   }
 
+  removeOfferImageUrl(image.storage_path);
   if (await hasReferences(image.storage_path)) return;
   await removeObjectOrThrowCleanupPending(image.storage_path, image.id);
 };

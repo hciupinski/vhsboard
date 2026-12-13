@@ -1,4 +1,5 @@
-import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { renderWithQueryClient as render } from "@/test/render-with-query-client";
+import { cleanup, screen, fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OfferAccommodationSection } from "./OfferAccommodationSection";
 import { listOfferImages } from "@/lib/images/repository";
@@ -56,9 +57,9 @@ describe("accommodation editor", () => {
       disabled: false,
       onChange: vi.fn(),
     };
-    const { rerender } = render(<OfferAccommodationSection {...props} />);
+    const { queryClient } = render(<OfferAccommodationSection {...props} />);
     expect(await screen.findByText("Brak zdjęć do wyboru.")).toBeVisible();
-    rerender(<OfferAccommodationSection {...props} imageRevision={1} />);
+    await queryClient.invalidateQueries({ queryKey: ["admin-offer-gallery", "offer"] });
     expect(await screen.findByRole("checkbox", { name: "Taras" })).toBeEnabled();
     expect(props.onChange).not.toHaveBeenCalled();
   });
@@ -78,10 +79,10 @@ describe("accommodation editor", () => {
       disabled: false,
       onChange: vi.fn(),
     };
-    const { rerender } = render(<OfferAccommodationSection {...props} />);
+    const { queryClient } = render(<OfferAccommodationSection {...props} />);
     expect(await screen.findByRole("checkbox", { name: "Taras" })).toBeChecked();
     vi.mocked(listOfferImages).mockResolvedValueOnce([]);
-    rerender(<OfferAccommodationSection {...props} imageRevision={1} />);
+    await queryClient.invalidateQueries({ queryKey: ["admin-offer-gallery", "offer"] });
     const clear = await screen.findByRole("button", {
       name: "Usuń przypisanie brakującego zdjęcia",
     });

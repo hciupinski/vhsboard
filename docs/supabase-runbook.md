@@ -117,8 +117,9 @@ documents/<uuid>.pdf
 Publiczny odczyt obiektu jest możliwy wyłącznie wtedy, gdy dokładna ścieżka jest
 zapisana w `public.contact_documents`. Administrator może tworzyć, zmieniać i
 usuwać zarówno metadane, jak i obiekty; polityki RLS nie dają tych uprawnień
-zwykłemu zalogowanemu użytkownikowi. Aplikacja generuje podpisane adresy URL do
-wyświetlenia PDF w nowej karcie — nie używa `getPublicUrl`.
+zwykłemu zalogowanemu użytkownikowi. CMS generuje podpisane adresy URL do
+wyświetlenia PDF w nowej karcie. Publiczny podgląd pobiera plik przez `download()`
+zgodnie z RLS i zwalnia lokalny adres Blob po zamknięciu widoku.
 
 ## Przygotowanie nowych zdjęć i diagnostyka CMS
 
@@ -190,8 +191,9 @@ Przy zastępowaniu frontend najpierw wysyła nowy plik, potem RPC
 `replace_portal_rental_document` pod blokadą wiersza zamienia ścieżkę i zwraca
 poprzednią do sprzątania. Usunięcie ustawia ścieżkę na `null`. Brak dokumentu
 lub błąd pierwszego odczytu pozostawia stronę wypożyczalni bez przycisku do PDF.
-Błąd odświeżenia nie usuwa dokumentu już dostępnego w cache. Podpisany URL jest
-ważny godzinę. Otwarta strona odpytuje co 30 minut, a powrót do karty odświeża
+Błąd odświeżenia nie usuwa dokumentu już dostępnego w cache. Podpisany URL
+w CMS jest ważny godzinę. Otwarta strona publiczna sprawdza samą ścieżkę
+co 30 minut, a powrót do karty odświeża
 dane, gdy Query uznaje je za nieświeże. Błędy sprzątania są logowane jako
 `rental_document_cleanup_failed`; przed ręcznym usunięciem pliku sprawdź
 odwołania zarówno w singletonie, jak i w `contact_documents`. Nie usuwaj

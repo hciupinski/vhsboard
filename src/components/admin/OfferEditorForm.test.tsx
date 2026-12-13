@@ -1,6 +1,7 @@
+import { renderWithQueryClient as render } from "@/test/render-with-query-client";
 import { required } from "@/test/required";
 import { useState } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

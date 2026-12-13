@@ -1,3 +1,4 @@
+import { resolveOfferImageUrls } from "./sign-image-urls";
 import { supabase } from "../supabase";
 import { mapOfferDetailRow, mapOfferListRow } from "./mapper";
 import { publishedOfferSeoRowSchema } from "./schema";
@@ -8,8 +9,6 @@ import { OfferRepositoryError } from "./offer-repository-error";
 export { OfferRepositoryError } from "./offer-repository-error";
 
 const PUBLISHED_STATUS = "published";
-const OFFER_IMAGES_BUCKET = "offer-images";
-const SIGNED_URL_TTL_SECONDS = 3600;
 const LIST_COLUMNS =
   "id,slug,offer_kind,activity,title,subtitle,short_description,location,start_date,end_date,duration_days,duration_days_confirmed,duration_nights,audience,group_size_min,group_size_max,price_from,currency,booking_url,show_last_places_badge,hero_image,status";
 const DETAIL_COLUMNS = `${LIST_COLUMNS},description`;
@@ -46,51 +45,8 @@ const extractImagePaths = (rows: unknown[], field: string): string[] =>
     return path === null ? [] : [path];
   });
 
-const isHttpsUrl = (value: string): boolean => {
-  try {
-    return new URL(value).protocol === "https:";
-  } catch {
-    return false;
-  }
-};
-
-export const resolvePublishedImageUrls = async (paths: string[]): Promise<Map<string, string>> => {
-  if (typeof window === "undefined") {
-    return new Map();
-  }
-
-  const uniquePaths = [...new Set(paths)];
-  if (uniquePaths.length === 0) {
-    return new Map();
-  }
-
-  try {
-    const { data, error } = await supabase.storage
-      .from(OFFER_IMAGES_BUCKET)
-      .createSignedUrls(uniquePaths, SIGNED_URL_TTL_SECONDS);
-
-    if (error) {
-      throw new OfferRepositoryError("Nie udało się pobrać obrazów oferty.", { cause: error });
-    }
-
-    if (!Array.isArray(data)) {
-      throw new OfferRepositoryError("Nie udało się pobrać obrazów oferty.");
-    }
-
-    const signedUrls = new Map<string, string>();
-    for (const signedImage of data) {
-      const path = getStringField(signedImage, "path");
-      const signedUrl = getStringField(signedImage, "signedUrl");
-      if (path !== null && signedUrl !== null && isHttpsUrl(signedUrl)) {
-        signedUrls.set(path, signedUrl);
-      }
-    }
-
-    return signedUrls;
-  } catch (error) {
-    return rethrowAsRepositoryError(error, "Nie udało się pobrać obrazów oferty.");
-  }
-};
+export const resolvePublishedImageUrls = (paths: string[]) =>
+  resolveOfferImageUrls("public", paths);
 
 export const listPublishedOffers = async (kind: OfferKind = "trip"): Promise<PublicOffer[]> => {
   try {

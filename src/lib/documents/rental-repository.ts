@@ -7,7 +7,7 @@ const TTL_SECONDS = 3600;
 
 export type RentalDocument = { path: string; signedUrl: string };
 
-export async function getRentalDocument(): Promise<RentalDocument | null> {
+export async function getRentalDocumentPath(): Promise<string | null> {
   const { data, error } = await supabase
     .from("portal_rental_document")
     .select("storage_path")
@@ -17,6 +17,12 @@ export async function getRentalDocument(): Promise<RentalDocument | null> {
   const path = data.storage_path;
   if (path === null) return null;
   if (typeof path !== "string" || !isDocumentPath(path)) throw new Error("Nieprawidłowy dokument.");
+  return path;
+}
+
+export async function getRentalDocument(): Promise<RentalDocument | null> {
+  const path = await getRentalDocumentPath();
+  if (path === null) return null;
   const signed = await supabase.storage.from(BUCKET).createSignedUrl(path, TTL_SECONDS);
   if (signed.error || !signed.data?.signedUrl) throw new Error("Nie udało się otworzyć dokumentu.");
   let url: URL;
@@ -33,9 +39,9 @@ export async function getPublicRentalDocument(): Promise<{
   document: { title: string };
   file: Blob;
 } | null> {
-  const rental = await getRentalDocument();
-  if (!rental) return null;
-  const { data, error } = await supabase.storage.from(BUCKET).download(rental.path);
+  const path = await getRentalDocumentPath();
+  if (path === null) return null;
+  const { data, error } = await supabase.storage.from(BUCKET).download(path);
   if (error || !data) throw new Error("Nie udało się pobrać oferty wypożyczalni.");
   return { document: { title: "Oferta wypożyczalni" }, file: data };
 }
@@ -59,6 +65,7 @@ export async function replaceRentalDocument(file: File): Promise<void> {
     path,
     new Blob([await file.arrayBuffer()], { type: file.type }),
     {
+      cacheControl: "3600",
       contentType: file.type,
       upsert: false,
     },

@@ -1,13 +1,17 @@
+import { recoverExpiredOfferImages } from "@/lib/offers/image-error-recovery";
+import { sessionChangeEvent } from "@/lib/auth/recovery-bootstrap";
+import { removeQueriesOnSessionChange } from "@/lib/auth/session-cache";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
   createRootRouteWithContext,
   useRouter,
+  useMatches,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { DevelopmentBanner } from "@/components/environment/DevelopmentBanner";
 import { isDevelopmentSite } from "@/lib/env";
@@ -112,16 +116,55 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function SessionOutlet() {
+  const protectedView = useMatches({
+    select: (matches) =>
+      matches.some((match) => {
+        switch (match.routeId) {
+          case "/admin/":
+          case "/admin/$slug":
+          case "/admin/dokumenty":
+          case "/admin/portal":
+            return true;
+          case "/wyjazdy/$slug":
+          case "/obozy/$slug":
+            return match.search.preview === true;
+          default:
+            return false;
+        }
+      }),
+  });
+
+  return protectedView ? <ProtectedOutlet /> : <Outlet />;
+}
+
+function ProtectedOutlet() {
+  const router = useRouter();
+  const [revoked, setRevoked] = useState(false);
+  useEffect(() => {
+    const revoke = () => {
+      // Removing queries alone leaves mounted observers and local editor state intact.
+      setRevoked(true);
+      void router.navigate({ to: "/admin/login", replace: true });
+    };
+    window.addEventListener(sessionChangeEvent, revoke);
+    return () => window.removeEventListener(sessionChangeEvent, revoke);
+  }, [router]);
+
+  return revoked ? null : <Outlet />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => recoverExpiredOfferImages(queryClient), [queryClient]);
+  useEffect(() => removeQueriesOnSessionChange(queryClient), [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <PortalThemeProvider>
         <CookieConsentProvider>
           <ConsentTracking />
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
+          <SessionOutlet />
         </CookieConsentProvider>
       </PortalThemeProvider>
     </QueryClientProvider>
