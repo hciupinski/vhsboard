@@ -140,6 +140,11 @@ describe("contact document repository", () => {
       new File(["pdf"], "regulamin.pdf", { type: "application/pdf" }),
       0,
     );
+    expect(upload).toHaveBeenCalledWith(path, expect.any(Blob), {
+      cacheControl: "3600",
+      contentType: "application/pdf",
+      upsert: false,
+    });
     expect(upload.mock.invocationCallOrder[0]).toBeLessThan(
       required(insertQuery.insert.mock.invocationCallOrder[0]),
     );

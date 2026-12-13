@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Star, Trash2 } from "lucide-react";
 
 import {
   deleteOfferImage,
   ImageCleanupPendingError,
   ImageRepositoryError,
-  listOfferImages,
   reorderOfferImages,
   retryOfferImageObjectCleanup,
   setOfferHeroImage,
@@ -13,6 +12,8 @@ import {
   uploadOfferImage,
   updateOfferImageAlt,
 } from "@/lib/images/repository";
+import { useQueryClient } from "@tanstack/react-query";
+import { adminGalleryKey, useOfferGallery } from "./use-offer-gallery";
 import { ImageUploadForm } from "./ImageUploadForm";
 import type { OfferImage, OfferImageCategory } from "@/lib/offers/types";
 import {
@@ -65,11 +66,11 @@ export function OfferImageManager({
   onHeroChanged,
   onImagesChanged,
 }: OfferImageManagerProps) {
-  const imageRequestVersion = useRef(0);
-  const [images, setImages] = useState<OfferImage[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isGalleryReady, setIsGalleryReady] = useState(false);
+  const queryClient = useQueryClient();
+  const gallery = useOfferGallery(offerId, category);
+  const images = gallery.data ?? [];
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? (gallery.isError ? "Nie udało się pobrać zdjęć oferty." : null);
   const [isSelectingStory, setIsSelectingStory] = useState(false);
   const [editingAltId, setEditingAltId] = useState<string | null>(null);
   const [editedAlt, setEditedAlt] = useState("");
@@ -77,47 +78,32 @@ export function OfferImageManager({
   const [isRetryingCleanup, setIsRetryingCleanup] = useState(false);
 
   const refreshImages = async () => {
-    const requestVersion = ++imageRequestVersion.current;
-    const nextImages = await listOfferImages(offerId);
-    if (requestVersion === imageRequestVersion.current) {
-      setImages(
-        nextImages
-          .filter((image) => (image.category ?? "gallery") === category)
-          .sort((first, second) => first.position - second.position),
-      );
-    }
+    await queryClient.invalidateQueries(
+      { queryKey: adminGalleryKey(offerId), exact: true },
+      { throwOnError: true },
+    );
   };
 
-  useEffect(() => {
-    let isCurrent = true;
-    const requestVersion = ++imageRequestVersion.current;
-    setIsGalleryReady(false);
-    setIsLoading(true);
-    void listOfferImages(offerId)
-      .then((nextImages) => {
-        if (isCurrent && requestVersion === imageRequestVersion.current) {
-          setImages(
-            nextImages
-              .filter((image) => (image.category ?? "gallery") === category)
-              .sort((first, second) => first.position - second.position),
-          );
-          setIsGalleryReady(true);
-          setError(null);
-        }
-      })
-      .catch(() => {
-        if (isCurrent && requestVersion === imageRequestVersion.current) {
-          setError("Nie udało się pobrać zdjęć oferty.");
-        }
-      })
-      .finally(() => {
-        if (isCurrent && requestVersion === imageRequestVersion.current) setIsLoading(false);
-      });
+  const setImages = (update: (current: OfferImage[]) => OfferImage[]) => {
+    const key = adminGalleryKey(offerId);
+    const previous = queryClient.getQueryState(key);
+    queryClient.setQueryData<OfferImage[]>(
+      key,
+      (rows) => {
+        if (!rows) return rows;
+        const inCategory = (image: OfferImage) => (image.category ?? "gallery") === category;
+        return [...rows.filter((image) => !inCategory(image)), ...update(rows.filter(inCategory))];
+      },
+      previous && { updatedAt: previous.dataUpdatedAt },
+    );
+  };
 
-    return () => {
-      isCurrent = false;
-    };
-  }, [offerId, category]);
+  const synchronizeConfirmedEdit = () => {
+    // An older gallery response could restore rows that were just moved or deleted.
+    const status = queryClient.getQueryState(adminGalleryKey(offerId))?.fetchStatus;
+    const fetching = status === "fetching" || status === "paused";
+    return synchronizeImageState(fetching ? [refreshImages, onImagesChanged] : [onImagesChanged]);
+  };
 
   const handleUpload = async (selectedFile: File, altText: string): Promise<boolean> => {
     setError(null);
@@ -144,9 +130,9 @@ export function OfferImageManager({
     }
 
     setImages((current) =>
-      (category === "resort_map" ? [uploadedImage] : [...current, uploadedImage]).sort(
-        (first, second) => first.position - second.position,
-      ),
+      category === "resort_map"
+        ? [uploadedImage]
+        : [...current.filter((image) => image.id !== uploadedImage.id), uploadedImage],
     );
     const synchronized = await synchronizeImageState([refreshImages, onImagesChanged]);
     if (!synchronized) setError(imageSyncWarning);
@@ -174,8 +160,8 @@ export function OfferImageManager({
     setIsSelectingStory(true);
     try {
       await setOfferImageInStory(offerId, image.id, !image.showInStory);
-      await refreshImages();
-      await onImagesChanged();
+      if (!(await synchronizeImageState([refreshImages, onImagesChanged])))
+        setError(imageSyncWarning);
     } catch (caught) {
       setError(
         caught instanceof ImageRepositoryError && caught.message.includes("migracji")
@@ -198,8 +184,8 @@ export function OfferImageManager({
     try {
       await updateOfferImageAlt(offerId, image.id, editedAlt);
       setEditingAltId(null);
-      await refreshImages();
-      await onImagesChanged();
+      if (!(await synchronizeImageState([refreshImages, onImagesChanged])))
+        setError(imageSyncWarning);
     } catch {
       setError("Nie udało się zmienić opisu zdjęcia. Spróbuj ponownie.");
     } finally {
@@ -230,8 +216,11 @@ export function OfferImageManager({
       return;
     }
 
-    setImages(reordered.map((image, position) => ({ ...image, position })));
-    const synchronized = await synchronizeImageState([onImagesChanged]);
+    const positions = new Map(reordered.map((image, position) => [image.id, position]));
+    setImages((current) =>
+      current.map((image) => ({ ...image, position: positions.get(image.id) ?? image.position })),
+    );
+    const synchronized = await synchronizeConfirmedEdit();
     if (!synchronized) setError(imageSyncWarning);
   };
 
@@ -250,11 +239,7 @@ export function OfferImageManager({
         setImages((current) => current.filter((currentImage) => currentImage.id !== image.id));
         setPendingCleanupPath(caught.storagePath);
         setError("Obraz usunięto z galerii, ale usunięcie pliku wymaga ponowienia.");
-        try {
-          await onImagesChanged();
-        } catch {
-          // The cleanup retry remains available even when cache invalidation is unavailable.
-        }
+        await synchronizeConfirmedEdit();
         return;
       }
       setError(
@@ -268,7 +253,7 @@ export function OfferImageManager({
     }
 
     setImages((current) => current.filter((currentImage) => currentImage.id !== image.id));
-    const synchronized = await synchronizeImageState([onImagesChanged]);
+    const synchronized = await synchronizeConfirmedEdit();
     if (!synchronized) setError(imageSyncWarning);
   };
 
@@ -302,7 +287,7 @@ export function OfferImageManager({
     >
       <ImageUploadForm
         key={`${offerId}-${category}`}
-        disabled={disabled || !isGalleryReady}
+        disabled={disabled || gallery.data === undefined}
         onUpload={handleUpload}
         onChange={() => setError(null)}
       />
@@ -342,8 +327,10 @@ export function OfferImageManager({
             przy opisie odpowiada kolejności w galerii; pierwsze będzie największe.
           </p>
         ) : null}
-        {isLoading ? <p className="mt-3 text-sm text-muted-foreground">Ładowanie zdjęć…</p> : null}
-        {!isLoading && images.length === 0 ? (
+        {gallery.isLoading ? (
+          <p className="mt-3 text-sm text-muted-foreground">Ładowanie zdjęć…</p>
+        ) : null}
+        {!gallery.isLoading && images.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">Galeria jest jeszcze pusta.</p>
         ) : null}
         <ul
@@ -368,6 +355,7 @@ export function OfferImageManager({
                   {image.signedUrl ? (
                     <img
                       src={image.signedUrl}
+                      loading="lazy"
                       alt=""
                       className="size-20 shrink-0 rounded-lg object-cover"
                     />

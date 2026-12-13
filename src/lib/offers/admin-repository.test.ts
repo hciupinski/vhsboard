@@ -1,3 +1,5 @@
+import { resolvePublishedImageUrls } from "./public-repository";
+import { clearOfferImageUrlCache } from "./image-url-cache";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 
@@ -147,6 +149,7 @@ const createFilteredImageLookup = (rows: Array<Record<string, unknown>>) => {
 };
 
 afterEach(() => {
+  clearOfferImageUrlCache();
   vi.restoreAllMocks();
   vi.resetAllMocks();
   vi.unstubAllGlobals();
@@ -470,6 +473,23 @@ describe("administrator offer repository", () => {
     await expect(setOfferStatus(offerId, "draft")).resolves.toMatchObject({ status: "draft" });
     expect(mockedSupabase.from).toHaveBeenCalledOnce();
     expect(mutationQuery.update).toHaveBeenCalledWith({ status: "draft" });
+  });
+
+  it("evicts only the archived offer's image signatures from both scopes", async () => {
+    const otherPath = `offers/${otherOfferId}/hero.jpg`;
+    const paths = [heroPath, otherPath];
+    const sign = vi.fn(async (batch: string[]) => ({
+      data: batch.map((path) => ({ path, signedUrl: "https://signed.example/" + path })),
+      error: null,
+    }));
+    mockedSupabase.storage.from.mockReturnValue({ createSignedUrls: sign });
+    mockedSupabase.from.mockReturnValue(createMutationQuery({ data: null, error: null }));
+    await resolveAdminImageUrls(paths);
+    await resolvePublishedImageUrls(paths);
+    await archiveOffer(offerId);
+    await resolveAdminImageUrls(paths);
+    await resolvePublishedImageUrls(paths);
+    expect(sign.mock.calls.map(([batch]) => batch)).toEqual([paths, paths, [heroPath], [heroPath]]);
   });
 
   it("archives with an update and never deletes an offer", async () => {

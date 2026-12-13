@@ -108,6 +108,7 @@ describe("offer image repository upload", () => {
     );
     expect(storageUpload).toHaveBeenCalledWith(expectedPath, expect.any(Blob), {
       contentType: "image/webp",
+      cacheControl: "3600",
       upsert: false,
     });
     expect(await storageUpload.mock.calls[0]?.[1].text()).toBe("optimized");
@@ -143,6 +144,7 @@ describe("offer image repository upload", () => {
     expect(image.path).toBe(`offers/${offerId}/${uploadId}.webp`);
     expect(storageUpload).toHaveBeenCalledWith(image.path, expect.any(Blob), {
       contentType: "image/webp",
+      cacheControl: "3600",
       upsert: false,
     });
     expect(await storageUpload.mock.calls[0]?.[1].text()).toBe("optimized");

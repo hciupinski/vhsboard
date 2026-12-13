@@ -75,8 +75,8 @@ Only the seven marketing pages enter the sitemap. See the [SEO runbook](seo-runb
 - `contact_documents` stores public PDF metadata, including an optional category (trips, camps, or organizer). Uncategorized legacy PDFs remain visible under “Pozostałe dokumenty” until an administrator assigns them in the document manager. The manager can edit a document’s title and category without replacing its PDF and reorder documents within each category. Reordering preserves existing position slots, uses an administrator-only transaction and rejects stale category snapshots.
 - `portal_rental_document` is a separate singleton holding the optional rental
   PDF path. CMS → Portal replaces it through `replace_portal_rental_document`;
-  its file shares the private `contact-documents` bucket and one-hour signed
-  URL rules. The standalone rental page shows its PDF CTA only when a document is
+  its file shares the private `contact-documents` bucket. The standalone rental
+  page checks the configured path and shows its PDF CTA only when a document is
   available. The Wyjazdy page links to the rental page in a new tab. Offers may
   show an equipment section after training, controlled per offer by the existing
   `content.showRentalLink` setting in the CMS; its link also opens the rental
@@ -89,7 +89,10 @@ Only the seven marketing pages enter the sitemap. See the [SEO runbook](seo-runb
   protect every mutation. Public and administrator repositories and query keys
   remain separate, including authenticated preview queries. The admin guard uses
   its matched route as the login return path and ignores checks after navigation
-  away from that route.
+  away from that route. Sign-out or a change of user, including in another tab,
+  clears administrator queries and cached offer image URLs. The root outlet
+  unmounts active CMS and draft preview screens and replaces them with the login
+  route. Login, password recovery and public pages stay mounted.
 
 Implementation modules live under `src/lib/offers`, `src/lib/images`,
 `src/lib/documents`, and `src/lib/auth`. Schema changes
@@ -104,7 +107,7 @@ rows before exposing domain objects. Public list queries select summary fields
 without JSONB content or gallery rows. Lists and details both filter by published
 status and offer kind; details additionally load content and ordered images.
 Shared Query options keep route loaders and components
-on the same cache keys and refetch on mount to obtain fresh browser-signed URLs.
+on the same cache keys and refetch on mount to refresh publication status and content.
 Never substitute an administrator or preview query for a public query.
 
 `editor-schema.ts` defines the editable input and draft/publication validation.
@@ -268,8 +271,21 @@ Offer photographs use the private `offer-images` bucket. New uploads validate
 MIME, extension, input size, and alt text, then preserve orientation, resize the
 longest edge to at most 1920 px without enlarging, and encode WebP up to 2 MiB.
 Unique paths remain scoped to the offer; existing objects are not recompressed.
-Contact PDFs use the private `contact-documents` bucket. Authorized reads create
-signed URLs lasting one hour. Do not persist these temporary URLs in the database,
+Offer image URLs are signed for one hour. The browser reuses them in memory
+for up to 45 minutes, separately for public views and the CMS. Concurrent
+requests for the same path share the pending signature within each scope.
+If an image fails after the owning query becomes stale on an open page,
+the root error listener matches its URL against active offer queries. It
+refetches each matching query once per result through its existing repository,
+including for CMS galleries and previews. This requires no polling.
+The CMS gallery managers and accommodation picker share a single image query
+per offer and filter its results by category. Reopening the editor invalidates
+gallery metadata so the first active gallery reads current data. Switching
+tabs can reuse that result and any valid image signatures. New image and PDF uploads
+specify a Storage cache lifetime of 3600 seconds.
+PDFs use the private `contact-documents` bucket. Public previews download the
+file under RLS. CMS links use one-hour signed URLs.
+Do not persist these temporary URLs in the database,
 static HTML, sitemap, social metadata, logs, or source control. A signed URL
 already issued remains usable until expiry even if publication status changes.
 

@@ -1,10 +1,13 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { renderWithQueryClient as render } from "@/test/render-with-query-client";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ImageCleanupPendingError, ImageRepositoryError } from "@/lib/images/repository";
 import type { OfferImage } from "@/lib/offers/types";
 
+import { sectionOffer } from "@/lib/offers/__fixtures__/sections";
+import { OfferAccommodationSection } from "./offer-editor/OfferAccommodationSection";
 import { OfferImageManager } from "./OfferImageManager";
 
 const {
@@ -81,7 +84,7 @@ const renderManager = (
 ) => {
   const onHeroChanged = vi.fn();
   const onImagesChanged = vi.fn();
-  render(
+  const { queryClient } = render(
     <OfferImageManager
       offerId={offerId}
       heroImagePath={heroImagePath}
@@ -91,7 +94,7 @@ const renderManager = (
       onImagesChanged={onImagesChanged}
     />,
   );
-  return { onHeroChanged, onImagesChanged };
+  return { onHeroChanged, onImagesChanged, queryClient };
 };
 
 beforeEach(() => {
@@ -110,6 +113,59 @@ afterEach(() => {
 });
 
 describe("OfferImageManager", () => {
+  it("shares one initial load and one post-upload refresh across managers and house assignments", async () => {
+    const categories = [
+      "gallery",
+      "resort_gallery",
+      "resort_map",
+      "training_gallery",
+      "accommodation",
+    ] as const;
+    const photo = { ...imageOne, category: "accommodation" as const };
+    mockedListOfferImages.mockResolvedValueOnce([]).mockResolvedValue([photo]);
+    mockedUploadOfferImage.mockResolvedValue(photo);
+    const offer = sectionOffer("trip");
+    offer.content.accommodation = {
+      enabled: true,
+      description: "",
+      houses: [{ id: "house", name: "Domek", description: "", imageIds: [] }],
+    };
+    render(
+      <>
+        {categories.map((category) => (
+          <OfferImageManager
+            key={category}
+            offerId={offerId}
+            category={category}
+            heroImagePath={null}
+            disabled={false}
+            onImagesChanged={vi.fn()}
+          />
+        ))}
+        <OfferAccommodationSection
+          offerId={offerId}
+          content={offer.content}
+          errors={{}}
+          disabled={false}
+          onChange={vi.fn()}
+        />
+      </>,
+    );
+    expect(await screen.findByText("Brak zdjęć do wyboru.")).toBeVisible();
+    expect(mockedListOfferImages).toHaveBeenCalledTimes(1);
+    const manager = within(screen.getByRole("region", { name: "Zdjęcia zakwaterowania" }));
+    const user = userEvent.setup();
+    await user.upload(manager.getByLabelText("Wybierz plik obrazu"), jpegFile);
+    await user.type(manager.getByLabelText("Opis alternatywny (wymagany)"), photo.alt);
+    await user.click(manager.getByRole("button", { name: "Dodaj zdjęcie" }));
+    expect(await screen.findByRole("checkbox", { name: photo.alt })).toBeEnabled();
+    await waitFor(() => expect(mockedListOfferImages).toHaveBeenCalledTimes(2));
+    expect(manager.getByText(photo.alt)).toBeVisible();
+    expect(
+      within(screen.getByRole("list", { name: "Galeria zdjęć oferty" })).queryByText(photo.alt),
+    ).toBeNull();
+  });
+
   it("preserves a safe upload error and selected inputs so the user can retry", async () => {
     mockedUploadOfferImage.mockRejectedValueOnce(
       new ImageRepositoryError(
@@ -467,6 +523,31 @@ describe("OfferImageManager", () => {
     expect(mockedUploadOfferImage).toHaveBeenCalledOnce();
     expect(onImagesChanged).toHaveBeenCalledOnce();
     expect(screen.getByLabelText("Opis alternatywny (wymagany)")).toHaveValue("");
+  });
+
+  it("keeps a confirmed deletion when an older gallery request finishes late", async () => {
+    const user = userEvent.setup();
+    const older = createDeferred<OfferImage[]>();
+    mockedListOfferImages
+      .mockResolvedValueOnce([imageOne])
+      .mockReturnValueOnce(older.promise)
+      .mockResolvedValueOnce([]);
+    const { queryClient, onImagesChanged } = renderManager();
+    const remove = await screen.findByRole("button", { name: `Usuń zdjęcie: ${imageOne.alt}` });
+    const inFlight = queryClient.invalidateQueries({ queryKey: ["admin-offer-gallery", offerId] });
+    await waitFor(() => expect(mockedListOfferImages).toHaveBeenCalledTimes(2));
+    await user.click(remove);
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Usuń zdjęcie" }),
+    );
+    await waitFor(() => expect(onImagesChanged).toHaveBeenCalledOnce());
+    await act(async () => {
+      older.resolve([imageOne]);
+      await inFlight;
+    });
+    expect(mockedListOfferImages).toHaveBeenCalledTimes(3);
+    expect(queryClient.getQueryData(["admin-offer-gallery", offerId])).toEqual([]);
+    expect(screen.queryByText(imageOne.alt)).toBeNull();
   });
 
   it("keeps a successful deletion when cache synchronization fails", async () => {

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+export const sessionChangeEvent = "vhsboard:admin-session-changed";
 export const recoveryPath = "/admin/reset-password";
 export const recoveryContextEvent = "vhsboard:password-recovery";
 const markerKey = "vhsboard-password-recovery";
@@ -65,9 +66,15 @@ export function installPasswordRecoveryHandler(
   };
   if (hash.has("error") && hash.has("error_code"))
     redirectError(hash.get("error_code") === "otp_expired");
+  let previousUserId: string | null | undefined;
   const {
     data: { subscription },
   } = client.auth.onAuthStateChange((event, session) => {
+    const userId = session?.user.id ?? null;
+    if (event === "SIGNED_OUT" || (previousUserId !== undefined && userId !== previousUserId)) {
+      window.dispatchEvent(new Event(sessionChangeEvent));
+    }
+    previousUserId = userId;
     if (event === "SIGNED_OUT") clearRecoveryMarker();
     if (event !== "PASSWORD_RECOVERY" || !session?.user?.id) return;
     const expiresAt = Math.min(

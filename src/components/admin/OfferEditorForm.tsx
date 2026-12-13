@@ -27,7 +27,6 @@ type Props = {
   imageManager?: ReactNode | undefined;
   accommodationImageManager?: ReactNode | undefined;
   offerId?: string | undefined;
-  accommodationImageRevision?: number | undefined;
   resortMapManager?: ReactNode | undefined;
   resortImageManager?: ReactNode | undefined;
   trainingImageManager?: ReactNode | undefined;
@@ -41,7 +40,6 @@ export function OfferEditorForm({
   imageManager,
   accommodationImageManager,
   offerId,
-  accommodationImageRevision,
   resortMapManager,
   resortImageManager,
   trainingImageManager,
@@ -326,7 +324,6 @@ export function OfferEditorForm({
             onChange={setContent}
             imageManager={accommodationImageManager}
             offerId={offerId}
-            imageRevision={accommodationImageRevision}
           />
         </TabsContent>
         <TabsContent value="photos" className="mt-0 space-y-4">

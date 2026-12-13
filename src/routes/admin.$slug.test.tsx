@@ -7,11 +7,12 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FunctionComponent, PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { listOfferImages } from "@/lib/images/repository";
 import { OfferRepositoryError } from "@/lib/offers/offer-repository-error";
 import type { EditableOffer, EditableOfferInput } from "@/lib/offers/editor-schema";
 import { Route as AdminEditorRoute } from "./admin.$slug";
@@ -36,6 +37,10 @@ vi.mock("@/lib/offers/admin-repository", () => ({
   getAdminOffer: mockedGetAdminOffer,
   setOfferStatus: mockedSetOfferStatus,
   updateOffer: mockedUpdateOffer,
+}));
+
+vi.mock("@/lib/images/repository", () => ({
+  listOfferImages: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock("@/components/admin/OfferImageManager", () => ({
@@ -287,6 +292,52 @@ describe("admin offer editor route", () => {
     expect(
       screen.queryByRole("button", { name: "Ustaw testowy obraz główny" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("refreshes accommodation metadata once on returning to the editor and shares it across tab visits", async () => {
+    const user = userEvent.setup();
+    const draft = {
+      ...readyDraftOffer,
+      content: {
+        ...readyDraftOffer.content,
+        accommodation: {
+          enabled: true,
+          description: "Apartament przy stoku.",
+          houses: [{ id: "domek", name: "Domek", description: "", imageIds: [] }],
+        },
+      },
+    };
+    mockedGetAdminOffer.mockResolvedValue(draft);
+    const photo = {
+      id: "photo",
+      path: "photo",
+      position: 0,
+      category: "accommodation" as const,
+      signedUrl: null,
+    };
+    vi.mocked(listOfferImages)
+      .mockResolvedValueOnce([{ ...photo, alt: "Pierwsze zdjęcie" }])
+      .mockResolvedValueOnce([{ ...photo, alt: "Zmieniony opis" }]);
+    const { router } = await renderAdminEditor({ slug: draft.slug });
+    const openAccommodation = async () => {
+      await user.click(await screen.findByRole("tab", { name: /^Zakwaterowanie/ }));
+    };
+    await openAccommodation();
+    expect(await screen.findByRole("checkbox", { name: "Pierwsze zdjęcie" })).toBeVisible();
+    await act(async () => {
+      await router.navigate({ to: "/admin" });
+    });
+    await act(async () => {
+      await router.navigate({ to: "/admin/$slug", params: { slug: draft.slug } });
+    });
+    await screen.findByRole("tab", { name: /^Zakwaterowanie/ });
+    expect(listOfferImages).toHaveBeenCalledTimes(1);
+    await openAccommodation();
+    expect(await screen.findByRole("checkbox", { name: "Zmieniony opis" })).toBeVisible();
+    await user.click(screen.getByRole("tab", { name: /^Galeria/ }));
+    await openAccommodation();
+    expect(await screen.findByRole("checkbox", { name: "Zmieniony opis" })).toBeVisible();
+    expect(listOfferImages).toHaveBeenCalledTimes(2);
   });
 
   it("uses a selected gallery hero for publication and refreshes image-dependent caches", async () => {
