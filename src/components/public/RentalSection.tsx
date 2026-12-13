@@ -2,15 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { ResponsiveImage } from "@/components/public/ResponsiveImage";
 import { Button } from "@/components/ui/button";
-import { getRentalDocument } from "@/lib/documents/rental-repository";
+import { getRentalDocumentPath } from "@/lib/documents/rental-repository";
 import { getLocalImage } from "@/lib/images/responsive";
 
 const rentalImage = getLocalImage("rental/snowboards.jpg");
 
 export function RentalSection({ standalone = false }: { standalone?: boolean }) {
-  const { data: document } = useQuery({
+  const { data: documentPath } = useQuery({
     queryKey: ["public", "rental-document"],
-    queryFn: getRentalDocument,
+    queryFn: getRentalDocumentPath,
     enabled: standalone && typeof window !== "undefined",
     retry: false,
     refetchInterval: 30 * 60 * 1000,
@@ -82,7 +82,7 @@ export function RentalSection({ standalone = false }: { standalone?: boolean }) 
             </p>
           ) : null}
           {standalone ? (
-            document ? (
+            documentPath ? (
               <Button asChild size="lg" className="mt-8 rounded-full">
                 <a href="/dokumenty/oferta-wypozyczalni">
                   Zobacz ofertę i cennik <ArrowUpRight aria-hidden="true" />

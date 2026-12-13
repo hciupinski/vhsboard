@@ -4,6 +4,7 @@ const mocked = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), storage: { from:
 vi.mock("../supabase", () => ({ supabase: mocked }));
 import {
   getRentalDocument,
+  getRentalDocumentPath,
   getPublicRentalDocument,
   replaceRentalDocument,
   removeRentalDocument,
@@ -36,10 +37,22 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 describe("portal rental document", () => {
+  it("reads public availability with one metadata request and no Storage requests", async () => {
+    mocked.from.mockReturnValue(query({ storage_path: path }));
+    await expect(getRentalDocumentPath()).resolves.toBe(path);
+    expect(mocked.from).toHaveBeenCalledTimes(1);
+    expect(mocked.storage.from).not.toHaveBeenCalled();
+  });
+  it("rejects malformed metadata before downloading", async () => {
+    mocked.from.mockReturnValue(query({ storage_path: "private/document.pdf" }));
+    await expect(getPublicRentalDocument()).rejects.toThrow("Nieprawidłowy dokument.");
+    expect(mocked.storage.from).not.toHaveBeenCalled();
+  });
   it("returns no document when none is configured", async () => {
     mocked.from.mockReturnValue(query({ storage_path: null }));
     expect(await getRentalDocument()).toBeNull();
-    expect(storage.createSignedUrl).not.toHaveBeenCalled();
+    expect(await getPublicRentalDocument()).toBeNull();
+    expect(mocked.storage.from).not.toHaveBeenCalled();
   });
   it("returns a signed HTTPS URL for the configured PDF", async () => {
     mocked.from.mockReturnValue(query({ storage_path: path }));
@@ -47,6 +60,7 @@ describe("portal rental document", () => {
       path,
       signedUrl: "https://example.test/offer.pdf",
     });
+    expect(storage.createSignedUrl).toHaveBeenCalledExactlyOnceWith(path, 3600);
   });
   it("downloads the current PDF for the public preview", async () => {
     const file = pdf();
@@ -56,10 +70,17 @@ describe("portal rental document", () => {
       document: { title: "Oferta wypożyczalni" },
       file,
     });
-    expect(storage.download).toHaveBeenCalledWith(path);
+    expect(mocked.from).toHaveBeenCalledTimes(1);
+    expect(storage.download).toHaveBeenCalledExactlyOnceWith(path);
+    expect(storage.createSignedUrl).not.toHaveBeenCalled();
   });
   it("uploads before atomic replacement and removes the previous PDF", async () => {
     await replaceRentalDocument(pdf());
+    expect(storage.upload).toHaveBeenCalledWith(path, expect.any(Blob), {
+      cacheControl: "3600",
+      contentType: "application/pdf",
+      upsert: false,
+    });
     expect(storage.upload.mock.invocationCallOrder[0]).toBeLessThan(
       mocked.rpc.mock.invocationCallOrder[0]!,
     );

@@ -1,3 +1,4 @@
+import { removeQueriesOnSessionChange } from "@/lib/auth/session-cache";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -7,7 +8,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { DevelopmentBanner } from "@/components/environment/DevelopmentBanner";
 import { isDevelopmentSite } from "@/lib/env";
@@ -114,6 +115,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => removeQueriesOnSessionChange(queryClient), [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

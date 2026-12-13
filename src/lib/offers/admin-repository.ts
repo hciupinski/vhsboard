@@ -1,3 +1,5 @@
+import { clearOfferImageUrlCache } from "./image-url-cache";
+import { resolveOfferImageUrls } from "./sign-image-urls";
 import { sectionIsEnabled } from "./content-v2";
 import { supabase } from "../supabase";
 import { z } from "zod";
@@ -23,8 +25,6 @@ import {
 const ADMIN_COLUMNS =
   "id,slug,offer_kind,activity,title,subtitle,short_description,description,location,start_date,end_date,duration_days,duration_days_confirmed,duration_nights,audience,group_size_min,group_size_max,price_from,currency,booking_url,show_last_places_badge,hero_image,status";
 const ADMIN_LIST_COLUMNS = `${ADMIN_COLUMNS},updated_at`;
-const OFFER_IMAGES_BUCKET = "offer-images";
-const SIGNED_URL_TTL_SECONDS = 3600;
 const updatedAtSchema = z.string().datetime({ offset: true });
 
 export type AdminOfferListItem = EditableOffer & { updatedAt: string };
@@ -102,14 +102,6 @@ const extractImagePaths = (rows: unknown[], field: string): string[] =>
     const path = getStringField(row, field);
     return path === null ? [] : [path];
   });
-
-const isHttpsUrl = (value: string): boolean => {
-  try {
-    return new URL(value).protocol === "https:";
-  } catch {
-    return false;
-  }
-};
 
 const toEditableOfferInput = (row: Record<string, unknown>): EditableOfferInput =>
   storedEditorOfferInputSchema.parse({
@@ -391,6 +383,7 @@ const updateOfferStatus = async (
 
     if (error) return throwMutationError(error, errorMessage);
 
+    clearOfferImageUrlCache(id);
     return toEditableOffer(data);
   } catch (error) {
     return throwRepositoryError(error, errorMessage);
@@ -416,49 +409,14 @@ export const archiveOffer = async (id: string): Promise<void> => {
     if (error) {
       throw new OfferRepositoryError("Nie udało się zarchiwizować oferty.", { cause: error });
     }
+    clearOfferImageUrlCache(id);
   } catch (error) {
     return throwRepositoryError(error, "Nie udało się zarchiwizować oferty.");
   }
 };
 
-export const resolveAdminImageUrls = async (paths: string[]): Promise<Map<string, string>> => {
-  if (typeof window === "undefined") {
-    return new Map();
-  }
-
-  const uniquePaths = [...new Set(paths.map((path) => path.trim()).filter(Boolean))];
-  if (uniquePaths.length === 0) {
-    return new Map();
-  }
-
-  try {
-    const { data, error } = await supabase.storage
-      .from(OFFER_IMAGES_BUCKET)
-      .createSignedUrls(uniquePaths, SIGNED_URL_TTL_SECONDS);
-
-    if (error) {
-      throw new OfferRepositoryError("Nie udało się pobrać obrazów oferty.", { cause: error });
-    }
-
-    const rows = ensureRows(data, "Nie udało się odczytać obrazów oferty.");
-    const requestedPaths = new Set(uniquePaths);
-    const signedUrls = new Map<string, string>();
-
-    for (const row of rows) {
-      const path = getStringField(row, "path");
-      const signedUrl = getStringField(row, "signedUrl");
-      if (
-        path !== null &&
-        requestedPaths.has(path) &&
-        signedUrl !== null &&
-        isHttpsUrl(signedUrl)
-      ) {
-        signedUrls.set(path, signedUrl);
-      }
-    }
-
-    return signedUrls;
-  } catch (error) {
-    return throwRepositoryError(error, "Nie udało się pobrać obrazów oferty.");
-  }
-};
+export const resolveAdminImageUrls = (paths: string[]) =>
+  resolveOfferImageUrls(
+    "admin",
+    paths.map((path) => path.trim()),
+  );

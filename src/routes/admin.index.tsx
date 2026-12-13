@@ -1,3 +1,4 @@
+import { offerImageQueryStaleTime } from "@/lib/offers/image-url-cache";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -110,6 +111,7 @@ function AdminListContent() {
   const { data: signedImageUrls = new Map<string, string>() } = useQuery({
     queryKey: ["admin-offer-images", ...heroImagePaths],
     queryFn: () => resolveAdminImageUrls(heroImagePaths),
+    staleTime: offerImageQueryStaleTime,
     enabled: heroImagePaths.length > 0,
   });
   const archiveMutation = useMutation({
@@ -257,6 +259,7 @@ function AdminListContent() {
                 {o.heroImagePath && signedImageUrls.get(o.heroImagePath) ? (
                   <img
                     src={signedImageUrls.get(o.heroImagePath)}
+                    loading="lazy"
                     alt={`Zdjęcie główne: ${o.title}`}
                     className={`h-full w-full object-cover${isAdminOfferFinished(o, today) ? " grayscale" : ""}`}
                   />

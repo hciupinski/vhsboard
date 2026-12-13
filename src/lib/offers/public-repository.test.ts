@@ -1,3 +1,4 @@
+import { clearOfferImageUrlCache } from "./image-url-cache";
 import { offerDetailRowSchema, offerImageRowSchema } from "./schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -121,6 +122,7 @@ const stubSignedUrls = (signedUrl = "https://signed.example/image.jpg") => {
 };
 
 afterEach(() => {
+  clearOfferImageUrlCache();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -162,6 +164,31 @@ describe("public offer repository", () => {
     ]);
     expect(query.select).toHaveBeenCalledWith("slug,updated_at,offer_kind");
     expect(query.eq).toHaveBeenCalledWith("status", "published");
+  });
+
+  it("refetches published metadata on each list/detail visit and signs only new paths", async () => {
+    const list = createQuery({ data: [listRow], error: null });
+    const detail = createQuery({ data: detailRow, error: null });
+    const images = createQuery({ data: [imageRow], error: null });
+    mockedSupabase.from
+      .mockReturnValueOnce(list)
+      .mockReturnValueOnce(detail)
+      .mockReturnValueOnce(images)
+      .mockReturnValueOnce(list);
+    const sign = vi.fn(async (paths: string[]) => ({
+      data: paths.map((path) => ({ path, signedUrl: "https://signed.example/" + path })),
+      error: null,
+    }));
+    mockedSupabase.storage.from.mockReturnValue({ createSignedUrls: sign });
+
+    await listPublishedOffers();
+    await getPublishedOfferBySlug(detailRow.slug);
+    await listPublishedOffers();
+
+    expect(list.select).toHaveBeenCalledTimes(2);
+    expect(detail.select).toHaveBeenCalledOnce();
+    expect(images.select).toHaveBeenCalledOnce();
+    expect(sign.mock.calls.map(([paths]) => paths)).toEqual([[heroPath], [imageRow.storage_path]]);
   });
 
   it("lists only published offers without fetching long descriptions", async () => {

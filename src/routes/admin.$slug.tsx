@@ -86,7 +86,6 @@ function OfferEditorContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [accommodationImageRevision, refreshAccommodationImages] = useState(0);
 
   const offerQuery = useQuery({
     queryKey: ["admin-offer", slug],
@@ -478,7 +477,6 @@ function OfferEditorContent() {
             )
           }
           offerId={persistedOffer?.id}
-          accommodationImageRevision={accommodationImageRevision}
           accommodationImageManager={
             persistedOffer ? (
               <OfferImageManager
@@ -486,10 +484,7 @@ function OfferEditorContent() {
                 heroImagePath={null}
                 category="accommodation"
                 disabled={isSubmitting || currentStatus === "archived"}
-                onImagesChanged={() => {
-                  refreshAccommodationImages((revision) => revision + 1);
-                  return invalidateImageDependentCaches();
-                }}
+                onImagesChanged={invalidateImageDependentCaches}
               />
             ) : undefined
           }

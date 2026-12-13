@@ -1,3 +1,4 @@
+import { imageUrlsFreshUntil } from "./image-url-cache";
 import {
   adminPreviewOfferDetailRowSchema,
   offerDetailRowSchema,
@@ -103,7 +104,9 @@ const mapOffer = (
 ): PublicOffer => {
   validateGroupSize(row);
 
+  const freshUntil = imageUrlsFreshUntil(signedUrls);
   const base = {
+    ...(freshUntil !== undefined ? { imageUrlsFreshUntil: freshUntil } : {}),
     id: row.id,
     slug: row.slug,
     title: row.title,
