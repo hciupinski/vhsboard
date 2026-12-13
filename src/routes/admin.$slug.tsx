@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { AdminGuard, AdminSignOutButton } from "@/components/admin/AdminGuard";
 import { OfferEditorForm } from "@/components/admin/OfferEditorForm";
+import { adminGalleryKey } from "@/components/admin/use-offer-gallery";
 import { OfferImageManager } from "@/components/admin/OfferImageManager";
 import { OfferStatusActions } from "@/components/admin/OfferStatusActions";
 import { Badge } from "@/components/ui/badge";
@@ -103,6 +104,17 @@ function OfferEditorContent() {
         : toEditableInput(offer),
     );
   }, [isNew, offerQuery.data]);
+
+  const offerId = persistedOffer?.id;
+  useEffect(() => {
+    if (!offerId) return;
+    // Recheck metadata on editor entry. All media tabs share this read, including
+    // tabs opened later and any request already started by a mounted manager.
+    void queryClient.invalidateQueries(
+      { queryKey: adminGalleryKey(offerId), exact: true },
+      { cancelRefetch: false },
+    );
+  }, [offerId, queryClient]);
 
   const currentStatus = persistedOffer?.status ?? "draft";
   const readinessQuery = useQuery({
