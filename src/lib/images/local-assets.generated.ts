@@ -145,6 +145,60 @@ export const LOCAL_IMAGE_ASSETS = {
     avifSrcSet:
       "/images/generated/carousel-mobile-4karuzela_skim_mobile_cut-466-cc51af29e82f.avif 466w",
   },
+  "events/skate.jpg": {
+    src: "/images/generated/events-skate-1600-d8dd1977c3a7.webp",
+    width: 1600,
+    height: 704,
+    webpSrcSet:
+      "/images/generated/events-skate-480-b23703b76e3c.webp 480w, /images/generated/events-skate-960-a154b2d3b4a9.webp 960w, /images/generated/events-skate-1600-d8dd1977c3a7.webp 1600w",
+    avifSrcSet:
+      "/images/generated/events-skate-480-15284cf05f33.avif 480w, /images/generated/events-skate-960-9d4afcd917a3.avif 960w, /images/generated/events-skate-1600-f827a148aacc.avif 1600w",
+  },
+  "events/skimboard.jpg": {
+    src: "/images/generated/events-skimboard-1600-f6b82acca3a3.webp",
+    width: 1600,
+    height: 854,
+    webpSrcSet:
+      "/images/generated/events-skimboard-480-116a8d1b8664.webp 480w, /images/generated/events-skimboard-960-6e4054b842fc.webp 960w, /images/generated/events-skimboard-1600-f6b82acca3a3.webp 1600w",
+    avifSrcSet:
+      "/images/generated/events-skimboard-480-93a8facef9c9.avif 480w, /images/generated/events-skimboard-960-b8b8f3cfe081.avif 960w, /images/generated/events-skimboard-1600-af04d22b8ada.avif 1600w",
+  },
+  "events/tor-15m.jpg": {
+    src: "/images/generated/events-tor-15m-682-1ae53e4defc6.webp",
+    width: 682,
+    height: 565,
+    webpSrcSet:
+      "/images/generated/events-tor-15m-480-6fe351d4e901.webp 480w, /images/generated/events-tor-15m-682-1ae53e4defc6.webp 682w",
+    avifSrcSet:
+      "/images/generated/events-tor-15m-480-41994cc121ed.avif 480w, /images/generated/events-tor-15m-682-35f3dea26822.avif 682w",
+  },
+  "events/tor-20m.jpg": {
+    src: "/images/generated/events-tor-20m-682-441cf5721f6f.webp",
+    width: 682,
+    height: 565,
+    webpSrcSet:
+      "/images/generated/events-tor-20m-480-714f613121bb.webp 480w, /images/generated/events-tor-20m-682-441cf5721f6f.webp 682w",
+    avifSrcSet:
+      "/images/generated/events-tor-20m-480-3a902b078014.avif 480w, /images/generated/events-tor-20m-682-e17d53b0f93b.avif 682w",
+  },
+  "events/tor-22m.jpg": {
+    src: "/images/generated/events-tor-22m-682-3044f615391e.webp",
+    width: 682,
+    height: 565,
+    webpSrcSet:
+      "/images/generated/events-tor-22m-480-7baea005303e.webp 480w, /images/generated/events-tor-22m-682-3044f615391e.webp 682w",
+    avifSrcSet:
+      "/images/generated/events-tor-22m-480-be8576493bc3.avif 480w, /images/generated/events-tor-22m-682-f96c895bde4a.avif 682w",
+  },
+  "events/tor-30m.jpg": {
+    src: "/images/generated/events-tor-30m-682-9adecacdaeb8.webp",
+    width: 682,
+    height: 565,
+    webpSrcSet:
+      "/images/generated/events-tor-30m-480-3cfce4b0ddf8.webp 480w, /images/generated/events-tor-30m-682-9adecacdaeb8.webp 682w",
+    avifSrcSet:
+      "/images/generated/events-tor-30m-480-f4c5565f4919.avif 480w, /images/generated/events-tor-30m-682-e5d2109873c6.avif 682w",
+  },
   "main/eventy-1.jpg": {
     src: "/images/generated/main-eventy-1-1535-ffe389a6d3ce.webp",
     width: 1535,

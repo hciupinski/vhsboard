@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { FunctionComponent } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -367,28 +368,69 @@ describe("static public pages", () => {
     );
   });
 
-  it("shows an accessible coming-soon message while preserving the event content behind it", async () => {
+  it("presents the event zones and links both calls to action to contact", async () => {
     await renderRoute("/eventy", EventsRoute);
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: /szykujemy coś dobrego/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Nawigacja główna" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /zobacz wyjazdy/i })).toHaveAttribute(
-      "href",
-      "/wyjazdy",
+    const main = within(screen.getByRole("main"));
+    const heading = main.getByRole("heading", { level: 1, name: "Eventy, które ruszają ludzi." });
+    expect(heading).toBeVisible();
+    expect(heading.closest("section")).toHaveClass(
+      "min-h-[calc(100svh-73px-var(--development-banner-height,0px))]",
+      "lg:min-h-[36.5rem]",
     );
-    expect(screen.getByRole("link", { name: /zapytaj o event/i })).toHaveAttribute(
-      "href",
-      "/kontakt",
+    expect(heading).toHaveClass("text-5xl", "sm:text-7xl");
+    expect(main.getByText(/^Mobilny tor skimboardowy i strefa/)).toHaveClass(
+      "text-base",
+      "sm:text-lg",
     );
-    const background = screen.getByText(/tor skimboardowy – przyciąga ludzi/i).closest("[inert]");
-    expect(background).toHaveAttribute("aria-hidden", "true");
-    expect(background).toHaveTextContent("MIEJSKIE SPORTY, KTÓRE ŁĄCZĄ");
-    expect(background).toHaveTextContent("Zobacz nas w akcji");
-    expect(
-      screen.queryByRole("heading", { name: /tor skimboardowy – przyciąga ludzi/i }),
-    ).not.toBeInTheDocument();
+    for (const name of ["Tor skimboardowy", "Strefa skate", "Co organizujesz?"]) {
+      expect(main.getByRole("heading", { name })).toBeVisible();
+    }
+    expect(main.getByText("Pikniki firmowe i rodzinne")).toBeVisible();
+    expect(main.getByRole("img", { name: /warsztaty deskorolkowe/i })).toHaveAttribute(
+      "src",
+      expect.stringMatching(/about-us-city-and-more-2-/),
+    );
+    for (const name of ["Zapytaj o event", "Zapytaj o ofertę"]) {
+      expect(main.getByRole("link", { name })).toHaveAttribute("href", "/kontakt");
+    }
+  });
+
+  it("shows setup requirements and the four illustrated skimboard track lengths", async () => {
+    await renderRoute("/eventy", EventsRoute);
+
+    const section = within(
+      screen.getByRole("region", { name: "Tor dopasowany do Twojego eventu" }),
+    );
+    expect(section.getByText("Podłoże:")).toBeVisible();
+    expect(section.getByText(/dostęp do wody i prądu/)).toBeVisible();
+    expect(section.getByText("Lokalizacja:")).toBeVisible();
+    const list = section.getByRole("list", { name: "Dostępne długości torów" });
+    const cards = within(list).getAllByRole("listitem");
+    expect(cards).toHaveLength(4);
+    cards.forEach((card, index) => {
+      const length = [15, 20, 22, 30][index];
+      expect(card).toHaveTextContent(`${length} m`);
+      expect(within(card).getByRole("img")).toHaveAttribute(
+        "src",
+        expect.stringContaining(`events-tor-${length}m-`),
+      );
+    });
+  });
+
+  it("lets organisers open and close event answers from the keyboard", async () => {
+    const user = userEvent.setup();
+    await renderRoute("/eventy", EventsRoute);
+
+    const faq = within(screen.getByRole("region", { name: "Najczęściej zadawane pytania" }));
+    expect(faq.getByText("Dobrze wiedzieć")).toBeVisible();
+    const trigger = faq.getByRole("button", { name: "Ile miejsca potrzeba na tor?" });
+    trigger.focus();
+    await user.keyboard("{Enter}");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(faq.getByText(/dostęp do wody/i)).toBeVisible();
+    await user.keyboard("{Enter}");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
   it("lists upcoming camps without old archived camps", async () => {

@@ -62,39 +62,29 @@ export const tripFaqItems: readonly FaqItem[] = [
 
 export const eventsFaqItems: readonly FaqItem[] = [
   {
-    question: "Na jakich eventach sprawdzi się tor skimboardowy lub strefa skate?",
+    question: "Ile miejsca potrzeba na tor?",
     answer:
-      "Nasze strefy sprawdzają się podczas eventów miejskich, pikników, festiwali, imprez firmowych, wydarzeń sportowych oraz akcji organizowanych przez centra handlowe. To atrakcje, które angażują uczestników, przyciągają uwagę i tworzą przestrzeń do aktywnej zabawy zarówno dla dzieci, młodzieży, jak i dorosłych.",
+      "Mamy tory w kilku rozmiarach. Podeślij nam wymiary terenu i zdjęcie miejsca. Sprawdzimy nawierzchnię, nachylenie i dostęp do wody, a potem dobierzemy tor do Twojego wydarzenia.",
   },
   {
-    question: "Czy tor skimboardowy można rozstawić w dowolnym miejscu?",
+    question: "Co zapewnia ekipa VHS?",
     answer:
-      "Mobilny tor skimboardowy możemy zamontować w wielu różnych przestrzeniach – zarówno na zewnątrz, jak i w odpowiednio przygotowanych przestrzeniach eventowych. Przed realizacją ustalamy warunki techniczne, sprawdzamy nachylenie terenu, dostęp do wody, rodzaj nawierzchni oraz dostępną powierzchnię i dobieramy odpowiedni wariant toru do konkretnego miejsca.",
+      "Przywozimy sprzęt, rozstawiamy strefę, a po imprezie wszystko składamy i zabieramy. Tor ma dmuchane bandy i antypoślizgowe dno. Do strefy skate przywozimy przeszkody, deskorolki i kaski. Możesz też wybrać wariant z instruktorami.",
   },
   {
-    question: "Czy VHS zajmuje się całą organizacją strefy?",
+    question: "Czy można zacząć od zera?",
     answer:
-      "Tak. Ty dajesz teren, my robimy resztę. Zapewniamy transport, montaż i demontaż strefy, sprzęt oraz – w zależności od wybranego wariantu – doświadczoną obsługę instruktorów. Przed wydarzeniem ustalamy również wszystkie kwestie techniczne, dzięki czemu organizacja atrakcji po stronie klienta jest ograniczona do minimum.",
+      "Tak! Przy pierwszych próbach warto wybrać strefę z instruktorami. Pokażą, jak ustawić stopy, złapać równowagę i ruszyć na desce. Zajęcia dopasują do wieku i doświadczenia uczestników.",
   },
   {
-    question: "Czym jest Strefa Skate VHS?",
+    question: "Jakie atrakcje można dodać do strefy?",
     answer:
-      "Strefa skate to przestrzeń do jazdy na deskorolce, rolkach, hulajnogach, yoyo itp. którą możemy stworzyć praktycznie w dowolnym miejscu. Zapewniamy przeszkody, deskorolki, kaski oraz doświadczonych instruktorów, którzy prowadzą zajęcia i pomagają postawić pierwsze kroki na desce. Strefę dopasowujemy do przestrzeni, charakteru wydarzenia i wieku uczestników.\n\n Nasze strefy skate są częścią zarówno mniejszych eventów, jak i dużych wydarzeń miejskich. Jedną z naszych realizacji była strefa przygotowana podczas Urodzin Łodzi – wydarzenia, które każdego roku przyciąga tysiące mieszkańców. To świetny przykład tego, jak skateboarding może stać się angażującą, aktywną atrakcją podczas dużego eventu plenerowego.",
+      "Możemy przygotować stanowiska z deskami do ćwiczenia równowagi (trickboard) oraz strefę malucha dla dzieci do 7 lat. W strefie skate można też pojeździć na rolkach i hulajnogach.",
   },
   {
-    question: "Co obejmuje wynajem toru skimboardowego?",
+    question: "Dokąd dojeżdżacie?",
     answer:
-      "Wynajem może obejmować mobilny tor skimboardowy, montaż i demontaż, deski oraz niezbędne wyposażenie strefy. Możemy również zapewnić instruktorów, którzy pomagają uczestnikom rozpocząć zabawę i czuwają nad prawidłowym korzystaniem z toru. Zakres usługi dopasowujemy do czasu trwania, miejsca i charakteru wydarzenia.\n\n Dodatkowo możemy zaproponować stanowiska do nauki balansowania - trickboard; strefę maluszka dla dzieci od 0-7 lat oraz inne sportowe aktywności.",
-  },
-  {
-    question: "Czy z toru skimboardowego i strefy skate mogą korzystać osoby początkujące?",
-    answer:
-      "Oczywiście. Nie trzeba wcześniej jeździć na skimboardzie czy deskorolce. Nasze strefy mają zachęcać do spróbowania sportów deskowych, dlatego są odpowiednie również dla osób, które robią to po raz pierwszy. Przy wariancie z obsługą instruktorzy pokazują podstawy i pomagają uczestnikom bezpiecznie rozpocząć jazdę.",
-  },
-  {
-    question: "Gdzie organizujemy eventy skimboardowe i strefy skate?",
-    answer:
-      "Realizujemy eventy w całej Polsce, a także za granicą. Nasze mobilne strefy dopasowujemy do miejsca, charakteru wydarzenia i jego uczestników. Strefy wodne z torem skimboardowym świetnie sprawdzają się w centrach handlowych, podczas imprez firmowych, pikników i festiwali, a także jako atrakcja podczas wydarzeń i inicjatyw organizowanych dla mieszkańców przez miasta, gminy i urzędy. To sposób na stworzenie aktywnej, wakacyjnej przestrzeni, która przyciąga uwagę i angażuje uczestników wydarzenia.",
+      "Organizujemy strefy w całej Polsce i za granicą. Podczas Urodzin Łodzi prowadziliśmy warsztaty skate w centrum miasta. Dojeżdżamy też na mniejsze festyny, integracje firmowe, obozy, targi i wydarzenia sportowe.",
   },
 ];
 
