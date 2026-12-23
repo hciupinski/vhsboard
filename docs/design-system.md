@@ -71,7 +71,13 @@ their semantic colors. Hover never becomes a requirement for touch use.
 
 - Lead major pages with strong, authentic outdoor photography. Use a dark,
   readable overlay when copy appears over an image.
-- Below the desktop breakpoint, the homepage and camps listing heroes fill
+- Camps and events use `PageHero` with a shared 36.5rem desktop minimum height,
+  heading scale and body typography. The photograph and its focal point are
+  set per page.
+- In the events gallery, each event type has one description and one photo.
+  Selection changes only on user input. Keep the 5:4 photo above the list
+  on mobile and beside it from 768 px. Respect reduced motion when switching.
+- Below the desktop breakpoint, the homepage, camps and events heroes fill
   the visible screen below the header and align copy and any CTA to the
   bottom over a gradient. They can grow on short screens to keep the content
   accessible. On small phones, the homepage hero uses compact heading and body type.
